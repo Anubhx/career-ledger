@@ -26,7 +26,7 @@ const NAV_ITEMS = [
   { label: "Profiles", href: "/profiles", active: false },
   { label: "Studio", href: "/resumes", active: false },
   { label: "Jobs", href: "/jobs", active: true },
-  { label: "Apps", href: "#apps", active: false },
+  { label: "Apps", href: "/apps", active: false },
 ];
 
 const STATUS_OPTIONS = [

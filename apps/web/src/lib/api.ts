@@ -248,6 +248,42 @@ export interface JobMatchRecord {
   scored_at: string;
 }
 
+export type AnswerFieldClass =
+  | "screening_question"
+  | "salary_notice"
+  | "legal_declaration"
+  | "demographic";
+
+export interface ApplicationAnswerRecord {
+  id: number;
+  application_id: number;
+  question: string;
+  field_class: AnswerFieldClass;
+  answer: string;
+  evidence_refs: {
+    fact_id: number;
+    canonical_key: string;
+    value: string;
+    source_path: string;
+  }[];
+  user_approved: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ApplicationRecord {
+  id: number;
+  job_id: number;
+  resume_id: number | null;
+  status: string;
+  submitted_at: string | null;
+  confirmation_ref: string | null;
+  answers: ApplicationAnswerRecord[];
+  all_answers_approved: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
 const API_BASE =
   process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000";
 
@@ -509,4 +545,62 @@ export async function scoreJobMatch(payload: {
     body: JSON.stringify(payload),
   });
   return handleJson<JobMatchRecord>(res);
+}
+
+export async function fetchApplications(): Promise<ApplicationRecord[]> {
+  const res = await fetch(`${API_BASE}/api/applications`);
+  return handleJson<ApplicationRecord[]>(res);
+}
+
+export async function createApplicationPacket(payload: {
+  job_id: number;
+  resume_id: number | null;
+  questions: { question: string }[];
+}): Promise<ApplicationRecord> {
+  const res = await fetch(`${API_BASE}/api/applications`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  return handleJson<ApplicationRecord>(res);
+}
+
+export async function updateApplicationAnswer(
+  appId: number,
+  answerId: number,
+  payload: { answer?: string; user_approved?: boolean }
+): Promise<ApplicationRecord> {
+  const res = await fetch(
+    `${API_BASE}/api/applications/${appId}/answers/${answerId}`,
+    {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }
+  );
+  return handleJson<ApplicationRecord>(res);
+}
+
+export async function approveApplication(
+  appId: number
+): Promise<ApplicationRecord> {
+  const res = await fetch(`${API_BASE}/api/applications/${appId}/approve`, {
+    method: "POST",
+  });
+  return handleJson<ApplicationRecord>(res);
+}
+
+export async function markApplicationSubmitted(
+  appId: number,
+  confirmationRef: string
+): Promise<ApplicationRecord> {
+  const res = await fetch(
+    `${API_BASE}/api/applications/${appId}/mark-submitted`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ confirmation_ref: confirmationRef }),
+    }
+  );
+  return handleJson<ApplicationRecord>(res);
 }

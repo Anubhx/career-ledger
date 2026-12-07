@@ -1,6 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.api.applications import router as applications_router
 from app.api.facts import router as facts_router
 from app.api.imports import router as imports_router
 from app.api.jobs import router as jobs_router
@@ -33,6 +34,7 @@ app.include_router(profiles_router)
 app.include_router(resumes_router)
 app.include_router(jobs_router)
 app.include_router(matches_router)
+app.include_router(applications_router)
 
 
 @app.get("/health")

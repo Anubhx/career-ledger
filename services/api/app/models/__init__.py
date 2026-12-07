@@ -1,3 +1,4 @@
+from app.models.application import Application, ApplicationAnswer
 from app.models.career import AuditEvent, CareerFact, VerifiedStatus
 from app.models.job import Job, JobStatus
 from app.models.match import JobMatch
@@ -5,6 +6,8 @@ from app.models.profile import ProfileVariant
 from app.models.resume import Resume
 
 __all__ = [
+    "Application",
+    "ApplicationAnswer",
     "AuditEvent",
     "CareerFact",
     "Job",

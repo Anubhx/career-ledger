@@ -52,10 +52,10 @@ tests pass, and a short manual verification of the exit condition in `plan.md`.
 - [x] Human-readable match explanation (matched evidence, missing requirements, assumptions)
 
 ## M6 — Application Desk
-- [ ] Screening-answer drafting with evidence references
-- [ ] Explicit per-answer approval state before anything is considered "ready"
-- [ ] Salary/notice-period fields: user-entered only, never inferred
-- [ ] Work-authorization/legal/demographic questions: always ask, never guess
+- [x] Screening-answer drafting with evidence references
+- [x] Explicit per-answer approval state before anything is considered "ready"
+- [x] Salary/notice-period fields: user-entered only, never inferred
+- [x] Work-authorization/legal/demographic questions: always ask, never guess
 
 ## M7 — Browser Worker
 - [ ] Dedicated persistent Chromium profile (never the daily Chrome profile)

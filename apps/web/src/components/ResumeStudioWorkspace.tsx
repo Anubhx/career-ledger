@@ -19,7 +19,7 @@ const NAV_ITEMS = [
   { label: "Profiles", href: "/profiles", active: false },
   { label: "Studio", href: "/resumes", active: true },
   { label: "Jobs", href: "/jobs", active: false },
-  { label: "Apps", href: "#apps", active: false },
+  { label: "Apps", href: "/apps", active: false },
 ];
 
 export function ResumeStudioWorkspace() {
