@@ -197,9 +197,10 @@ def test_golden_resume_generation_docx_and_pdf(
                 else:
                     reader = PdfReader(str(full_path))
                     pdf_text = "\n".join(p.extract_text() or "" for p in reader.pages)
-                    assert "Ada Lovelace" in pdf_text
+                    assert "ada lovelace" in pdf_text.lower()
                     assert "Analytical Engine Co" in pdf_text
                     assert "University of London" in pdf_text
+                    assert len(reader.pages) == 1
     finally:
         for p in generated_paths:
             if p.exists():

@@ -4,7 +4,7 @@ from fastapi import HTTPException
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.core.config import REPO_ROOT
+from app.core.config import REPO_ROOT, settings
 from app.models.career import AuditEvent
 from app.models.profile import ProfileVariant
 from app.models.resume import Resume
@@ -20,7 +20,7 @@ from app.services.resume_planner import build_resume_plan
 from app.services.resume_renderer import (
     build_resume_filepath,
     render_docx,
-    render_pdf,
+    render_latex_pdf,
     verify_pdf_text_extraction,
 )
 from app.services.resume_rewriter import rewrite_plan_controlled
@@ -35,10 +35,15 @@ def generate_resume_pipeline(
         raise HTTPException(status_code=404, detail="Profile variant not found.")
 
     parsed_jd = parse_job_description(payload.job_description)
+    use_gemini_full_pool = bool(
+        payload.use_ai_rewrite and settings.configured_gemini_keys and settings.gemini_model.strip()
+    )
     plan, facts_by_id = build_resume_plan(
         db=db,
         variant_id=payload.variant_id,
         parsed_jd=parsed_jd,
+        max_projects=None if use_gemini_full_pool else 3,
+        max_skills=None if use_gemini_full_pool else 18,
     )
 
     if not facts_by_id:
@@ -76,7 +81,7 @@ def generate_resume_pipeline(
         if fmt == "docx":
             rel_path, checksum = render_docx(rewritten_plan, out_path)
         else:
-            rel_path, checksum = render_pdf(rewritten_plan, out_path)
+            rel_path, checksum = render_latex_pdf(rewritten_plan, out_path)
             pdf_check = verify_pdf_text_extraction(
                 REPO_ROOT / rel_path,
                 rewritten_plan,

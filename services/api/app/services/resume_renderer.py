@@ -1,5 +1,8 @@
 import hashlib
 import re
+import shutil
+import subprocess
+import tempfile
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -18,6 +21,173 @@ from app.core.config import REPO_ROOT
 from app.schemas.resume import PdfTextCheckReport, StructuredResumePlan
 
 RESUMES_DIR = REPO_ROOT / "data" / "resumes"
+TEMPLATES_DIR = Path(__file__).resolve().parent.parent / "templates"
+
+
+def _tex_esc(text: str) -> str:
+    replacements = [
+        ("\\", r"\textbackslash{}"),
+        ("&", r"\&"),
+        ("%", r"\%"),
+        ("$", r"\$"),
+        ("#", r"\#"),
+        ("_", r"\_"),
+        ("{", r"\{"),
+        ("}", r"\}"),
+        ("~", r"\textasciitilde{}"),
+        ("^", r"\textasciicircum{}"),
+    ]
+    out = text
+    for old, new in replacements:
+        out = out.replace(old, new)
+    return out
+
+
+def _build_latex_source(plan: StructuredResumePlan) -> str:
+    lines: list[str] = [
+        r"\documentclass{resume}",
+        r"\usepackage[left=0.38in,top=0.18in,right=0.38in,bottom=0.18in]{geometry}",
+        r"\def\namesize{\Large}",
+        r"\def\nameskip{\smallskip}",
+        r"\def\addressskip{\smallskip}",
+        r"\def\sectionskip{\smallskip}",
+        r"\def\sectionlineskip{\smallskip}",
+        r"\hypersetup{colorlinks=true,urlcolor=[rgb]{0.05,0.25,0.65},linkcolor=[rgb]{0.05,0.25,0.65}}",
+        f"\\name{{{_tex_esc(plan.header.name)}}}",
+    ]
+
+    line1 = [_tex_esc(p) for p in (plan.header.location, plan.header.phone, plan.header.email) if p]
+    sep = r" \\ "
+    if line1:
+        lines.append(f"\\address{{{sep.join(line1)}}}")
+
+    line2 = [
+        f"\\href{{{_tex_esc(p)}}}{{{_tex_esc(p.removeprefix('https://').removeprefix('http://').rstrip('/'))}}}"
+        for p in (plan.header.website, plan.header.linkedin, plan.header.github)
+        if p
+    ]
+    if line2:
+        lines.append(f"\\address{{{sep.join(line2)}}}")
+
+    lines.extend([r"\begin{document}", r"\small"])
+
+    if plan.summary:
+        lines.extend(
+            [
+                r"\vspace{-0.6em}",
+                r"\begin{rSection}{SUMMARY}",
+                r"\vspace{-0.5em}",
+                f"{{{_tex_esc(plan.summary.text)}}}",
+                r"\end{rSection}",
+            ]
+        )
+
+    if plan.skills:
+        lines.extend(
+            [
+                r"\vspace{-0.8em}",
+                r"\begin{rSection}{SKILLS}",
+                r"\vspace{-0.5em}",
+                ", ".join(_tex_esc(s.text) for s in plan.skills),
+                r"\end{rSection}",
+            ]
+        )
+
+    if plan.experience:
+        lines.extend(
+            [
+                r"\vspace{-0.8em}",
+                r"\begin{rSection}{EXPERIENCE}",
+                r"\vspace{-0.5em}",
+            ]
+        )
+        for exp in plan.experience:
+            dates = " -- ".join(d for d in (exp.start_date, exp.end_date) if d)
+            lines.append(f"\\textbf{{{_tex_esc(exp.role)}}} \\hfill {_tex_esc(dates)}\\\\")
+            loc_str = f" \\hfill \\textit{{{_tex_esc(exp.location)}}}" if exp.location else ""
+            lines.append(f"{_tex_esc(exp.company)}{loc_str}")
+            if exp.bullets:
+                lines.append(r"\begin{itemize}")
+                lines.append(r"\itemsep -2.5pt {}")
+                for b in exp.bullets:
+                    lines.append(f"\\item {_tex_esc(b.text)}")
+                lines.append(r"\end{itemize}")
+            lines.append(r"\vspace{-0.3em}")
+        lines.append(r"\end{rSection}")
+
+    if plan.projects:
+        lines.extend(
+            [
+                r"\vspace{-0.8em}",
+                r"\begin{rSection}{SELECTED PROJECTS}",
+                r"\vspace{-0.5em}",
+            ]
+        )
+        for proj in plan.projects:
+            lines.append(f"\\textbf{{{_tex_esc(proj.name)}}}\\\\")
+            if proj.bullets:
+                lines.append(r"\begin{itemize}")
+                lines.append(r"\itemsep -2.5pt {}")
+                for b in proj.bullets:
+                    lines.append(f"\\item {_tex_esc(b.text)}")
+                lines.append(r"\end{itemize}")
+            elif proj.description:
+                lines.append(f"{_tex_esc(proj.description)}\\\\")
+            lines.append(r"\vspace{-0.3em}")
+        lines.append(r"\end{rSection}")
+
+    if plan.education or plan.certifications:
+        lines.extend(
+            [
+                r"\vspace{-0.8em}",
+                r"\begin{rSection}{EDUCATION \& CERTIFICATIONS}",
+                r"\vspace{-0.5em}",
+            ]
+        )
+        for edu in plan.education:
+            dates = " -- ".join(d for d in (edu.start_date, edu.end_date) if d)
+            deg_parts = ", ".join(p for p in (edu.degree, edu.field, edu.institution) if p)
+            lines.append(f"\\textbf{{{_tex_esc(deg_parts)}}} \\hfill {_tex_esc(dates)}\\\\")
+        for cert in plan.certifications[:2]:
+            lines.append(f"\\textbf{{{_tex_esc(cert.text)}}}\\\\")
+        lines.append(r"\end{rSection}")
+
+    lines.append(r"\end{document}")
+    return "\n".join(lines)
+
+
+def render_latex_pdf(plan: StructuredResumePlan, out_path: Path) -> tuple[str, str]:
+    """Compile crisp 1-page PDF via Tectonic + resume.cls, falling back to ReportLab."""
+    tectonic_bin = shutil.which("tectonic")
+    cls_file = TEMPLATES_DIR / "resume.cls"
+    if not tectonic_bin or not cls_file.exists():
+        return render_pdf(plan, out_path)
+
+    tex_source = _build_latex_source(plan)
+    try:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            tmp_path = Path(tmpdir)
+            shutil.copy2(cls_file, tmp_path / "resume.cls")
+            tex_file = tmp_path / "resume.tex"
+            tex_file.write_text(tex_source, encoding="utf-8")
+            subprocess.run(
+                [tectonic_bin, str(tex_file)],
+                cwd=str(tmp_path),
+                check=True,
+                capture_output=True,
+                text=True,
+                timeout=45,
+            )
+            compiled_pdf = tmp_path / "resume.pdf"
+            if compiled_pdf.exists():
+                out_path.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(compiled_pdf, out_path)
+                digest = hashlib.sha256(out_path.read_bytes()).hexdigest()
+                return str(out_path.relative_to(REPO_ROOT)), digest
+    except Exception:
+        pass
+
+    return render_pdf(plan, out_path)
 
 
 def _slug(value: str, fallback: str = "Generic") -> str:

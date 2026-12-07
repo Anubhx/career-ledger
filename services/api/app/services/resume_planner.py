@@ -33,6 +33,8 @@ def build_resume_plan(
     db: Session,
     variant_id: int,
     parsed_jd: ParsedJobDescription,
+    max_projects: int | None = 3,
+    max_skills: int | None = 18,
 ) -> tuple[StructuredResumePlan, dict[int, CareerFact]]:
     """Build a StructuredResumePlan strictly from user_verified facts allowed by the variant."""
     resolved = get_resolved_facts(db, variant_id)
@@ -94,19 +96,20 @@ def build_resume_plan(
             source_paths=[best_summary.source_path],
         )
 
-    # 3. Skills (ranked by JD + variant emphasis, capped at 20 for 1-2 page density)
+    # 3. Skills (ranked by JD + variant emphasis)
     skill_facts = [facts_by_id[f.id] for f in facts_out if f.category == "skill"]
     skill_facts.sort(
         key=lambda f: _score_fact(f, jd_tokens, theme_tokens, order_rank),
         reverse=True,
     )
+    selected_skills = skill_facts[:max_skills] if max_skills is not None else skill_facts
     skills = [
         ResumeClaimItem(
             text=sf.value,
             source_fact_ids=[sf.id],
             source_paths=[sf.source_path],
         )
-        for sf in skill_facts[:20]
+        for sf in selected_skills
     ]
 
     # 4. Experience grouped by index (experience[0], experience[1], ...)
@@ -146,7 +149,7 @@ def build_resume_plan(
                 start_date=by_suffix["start_date"].value if "start_date" in by_suffix else None,
                 end_date=by_suffix["end_date"].value if "end_date" in by_suffix else None,
                 location=by_suffix["location"].value if "location" in by_suffix else None,
-                bullets=bullets[:4],
+                bullets=bullets[:3],
                 source_fact_ids=[gf.id for gf in grp_facts],
                 source_paths=[gf.source_path for gf in grp_facts],
             )
@@ -196,7 +199,10 @@ def build_resume_plan(
             )
         )
     scored_projects.sort(key=lambda pair: pair[0], reverse=True)
-    project_sections = [proj for _, proj in scored_projects[:3]]
+    selected_projects = (
+        scored_projects[:max_projects] if max_projects is not None else scored_projects
+    )
+    project_sections = [proj for _, proj in selected_projects]
 
     # 6. Education grouped by index
     edu_groups: dict[str, list[CareerFact]] = defaultdict(list)

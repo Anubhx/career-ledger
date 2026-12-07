@@ -7,6 +7,78 @@ from app.models.career import CareerFact
 from app.schemas.resume import ParsedJobDescription, StructuredResumePlan
 from app.services.ai_router import call_gemini_json
 
+MAX_PROJECTS = 3
+MAX_SKILLS = 18
+
+
+def _apply_selection_and_rewrites(
+    plan: StructuredResumePlan,
+    parsed: dict[str, object],
+    facts_by_id: dict[int, CareerFact],
+) -> StructuredResumePlan:
+    updated = plan.model_copy(deep=True)
+
+    # 1. Select top 3 projects
+    raw_proj_idx = parsed.get("selected_project_indices")
+    if isinstance(raw_proj_idx, list) and updated.projects:
+        chosen_p = [
+            updated.projects[int(i)]
+            for i in raw_proj_idx
+            if isinstance(i, int) and 0 <= i < len(updated.projects)
+        ]
+        if chosen_p:
+            updated.projects = chosen_p[:MAX_PROJECTS]
+        else:
+            updated.projects = updated.projects[:MAX_PROJECTS]
+    else:
+        updated.projects = updated.projects[:MAX_PROJECTS]
+
+    # 2. Select top 18 skills
+    raw_skill_idx = parsed.get("selected_skill_indices")
+    if isinstance(raw_skill_idx, list) and updated.skills:
+        chosen_s = [
+            updated.skills[int(i)]
+            for i in raw_skill_idx
+            if isinstance(i, int) and 0 <= i < len(updated.skills)
+        ]
+        if chosen_s:
+            updated.skills = chosen_s[:MAX_SKILLS]
+        else:
+            updated.skills = updated.skills[:MAX_SKILLS]
+    else:
+        updated.skills = updated.skills[:MAX_SKILLS]
+
+    # 3. Optional concise summary rewrite
+    new_summary = parsed.get("summary")
+    if (
+        isinstance(new_summary, str)
+        and new_summary.strip()
+        and updated.summary is not None
+        and all(fid in facts_by_id for fid in updated.summary.source_fact_ids)
+    ):
+        updated.summary.text = new_summary.strip()
+
+    # 4. Optional concise bullet rewrites
+    raw_bullets = parsed.get("bullets")
+    if isinstance(raw_bullets, list):
+        rewrites = {
+            str(b["id"]): str(b["text"]).strip()
+            for b in raw_bullets
+            if isinstance(b, dict) and b.get("id") and b.get("text")
+        }
+        for exp_idx, exp in enumerate(updated.experience):
+            for b_idx, bullet in enumerate(exp.bullets):
+                key = f"exp_{exp_idx}_{b_idx}"
+                if key in rewrites and all(fid in facts_by_id for fid in bullet.source_fact_ids):
+                    bullet.text = rewrites[key]
+        for p_idx, proj in enumerate(updated.projects):
+            for b_idx, bullet in enumerate(proj.bullets):
+                key = f"proj_{p_idx}_{b_idx}"
+                if key in rewrites and all(fid in facts_by_id for fid in bullet.source_fact_ids):
+                    bullet.text = rewrites[key]
+
+    return updated
+
 
 def rewrite_plan_controlled(
     plan: StructuredResumePlan,
@@ -14,52 +86,47 @@ def rewrite_plan_controlled(
     facts_by_id: dict[int, CareerFact],
     use_ai: bool = False,
 ) -> tuple[StructuredResumePlan, str]:
-    """Select/rewrite only verified facts via Gemini or Ollama, never inventing claims."""
+    """Select best 3 projects + 18 skills and tighten bullets for 1-page fit."""
     if not use_ai:
-        return plan, "deterministic"
+        capped = plan.model_copy(deep=True)
+        capped.projects = capped.projects[:MAX_PROJECTS]
+        capped.skills = capped.skills[:MAX_SKILLS]
+        return capped, "deterministic"
 
-    selected_bullets = []
+    projects_input = [
+        {"idx": i, "name": p.name, "desc": (p.description or "")[:140]}
+        for i, p in enumerate(plan.projects)
+    ]
+    skills_input = [{"idx": i, "name": s.text} for i, s in enumerate(plan.skills)]
+    bullets_input = []
     for exp_idx, exp in enumerate(plan.experience):
-        for b_idx, bullet in enumerate(exp.bullets):
-            selected_bullets.append(
-                {
-                    "id": f"exp_{exp_idx}_{b_idx}",
-                    "text": bullet.text,
-                    "source_fact_ids": bullet.source_fact_ids,
-                }
-            )
-
-    if not selected_bullets:
-        return plan, "deterministic"
+        for b_idx, b in enumerate(exp.bullets):
+            bullets_input.append({"id": f"exp_{exp_idx}_{b_idx}", "text": b.text})
 
     prompt = (
-        "Rewrite each resume bullet to be concise and action-oriented for the target "
-        f"role ({parsed_jd.title or 'target role'}) so the resume fits cleanly on 1 page. "
-        "STRICT RULES: Do NOT add any new numbers, percentages, dates, tools, "
-        "employers, or claims that are not in the input text. "
-        'Return JSON: {"bullets": [{"id": "...", "text": "..."}]}.\n\n'
-        f"Input: {json.dumps(selected_bullets)}"
+        f"Tailor this resume for: {parsed_jd.title or 'Target Role'} "
+        f"(Skills: {', '.join(parsed_jd.required_skills[:10])}).\n"
+        "Tasks:\n"
+        "1. Pick the 3 best matching project indices (`selected_project_indices`, max 3).\n"
+        "2. Pick up to 18 best matching skill indices (`selected_skill_indices`, max 18).\n"
+        "3. Tighten `summary` (<= 2 lines) and `bullets` so the resume fits on 1 page.\n"
+        "STRICT RULES: Keep all dates, numbers, percentages, employers, and tools "
+        "truthful to the input — NEVER invent new numbers, dates, or claims.\n"
+        'Return JSON: {"selected_project_indices":[...],"selected_skill_indices":[...],'
+        '"summary":"...","bullets":[{"id":"...","text":"..."}]}\n\n'
+        f"Summary: {plan.summary.text if plan.summary else ''}\n"
+        f"Projects: {json.dumps(projects_input)}\n"
+        f"Skills: {json.dumps(skills_input)}\n"
+        f"Bullets: {json.dumps(bullets_input)}"
     )
 
-    # 1. Try Gemini API router if configured
+    # 1. Try Gemini API router
     gemini_parsed, gemini_model_id = call_gemini_json(prompt)
     if gemini_parsed is not None and gemini_model_id is not None:
-        raw_bullets = gemini_parsed.get("bullets", [])
-        if isinstance(raw_bullets, list):
-            rewrites = {
-                str(b["id"]): str(b["text"]).strip()
-                for b in raw_bullets
-                if isinstance(b, dict) and b.get("id") and b.get("text")
-            }
-            updated = plan.model_copy(deep=True)
-            for exp_idx, exp in enumerate(updated.experience):
-                for b_idx, bullet in enumerate(exp.bullets):
-                    key = f"exp_{exp_idx}_{b_idx}"
-                    if key in rewrites and all(
-                        fid in facts_by_id for fid in bullet.source_fact_ids
-                    ):
-                        bullet.text = rewrites[key]
-            return updated, gemini_model_id
+        return (
+            _apply_selection_and_rewrites(plan, gemini_parsed, facts_by_id),
+            gemini_model_id,
+        )
 
     # 2. Fallback to local Ollama if configured
     if settings.ollama_model:
@@ -77,21 +144,15 @@ def rewrite_plan_controlled(
                 res.raise_for_status()
                 body = res.json()
                 parsed = json.loads(body.get("response", "{}"))
-                rewrites = {
-                    str(b["id"]): str(b["text"]).strip()
-                    for b in parsed.get("bullets", [])
-                    if b.get("id") and b.get("text")
-                }
-                updated = plan.model_copy(deep=True)
-                for exp_idx, exp in enumerate(updated.experience):
-                    for b_idx, bullet in enumerate(exp.bullets):
-                        key = f"exp_{exp_idx}_{b_idx}"
-                        if key in rewrites and all(
-                            fid in facts_by_id for fid in bullet.source_fact_ids
-                        ):
-                            bullet.text = rewrites[key]
-                return updated, f"ollama:{settings.ollama_model}"
+                if isinstance(parsed, dict):
+                    return (
+                        _apply_selection_and_rewrites(plan, parsed, facts_by_id),
+                        f"ollama:{settings.ollama_model}",
+                    )
         except Exception:
             pass
 
-    return plan, "deterministic-fallback"
+    capped = plan.model_copy(deep=True)
+    capped.projects = capped.projects[:MAX_PROJECTS]
+    capped.skills = capped.skills[:MAX_SKILLS]
+    return capped, "deterministic-fallback"
