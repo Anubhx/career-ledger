@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { HealthBadge } from "@/components/HealthBadge";
+import { OpsStatusBar } from "@/components/OpsStatusBar";
 import {
   type AnswerFieldClass,
   type ApplicationAnswerRecord,
@@ -596,14 +597,7 @@ export function ApplicationsWorkspace() {
         </aside>
       </main>
 
-      <footer className="border-t border-[var(--line)] bg-[var(--surface)]">
-        <div className="mx-auto flex w-full max-w-[1440px] flex-wrap items-center justify-between gap-4 px-5 py-2.5 text-[12px] text-[var(--slate)]">
-          <span style={{ fontFamily: "var(--font-mono)" }}>
-            milestone: m6-application-desk · packets: {apps.length}
-          </span>
-          <span>No automated final submission without explicit approval</span>
-        </div>
-      </footer>
+      <OpsStatusBar rightLabel="No automated final submission without explicit approval" />
     </div>
   );
 }

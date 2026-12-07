@@ -7,6 +7,7 @@ from app.api.facts import router as facts_router
 from app.api.imports import router as imports_router
 from app.api.jobs import router as jobs_router
 from app.api.matches import router as matches_router
+from app.api.ops import router as ops_router
 from app.api.profiles import router as profiles_router
 from app.api.resumes import router as resumes_router
 from app.core.config import settings
@@ -37,6 +38,7 @@ app.include_router(jobs_router)
 app.include_router(matches_router)
 app.include_router(applications_router)
 app.include_router(automation_router)
+app.include_router(ops_router)
 
 
 @app.get("/health")

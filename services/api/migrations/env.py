@@ -14,7 +14,9 @@ from app.models import (  # noqa: F401
     Job,
     JobMatch,
     ProfileVariant,
+    QueuedJob,
     Resume,
+    WorkerHeartbeat,
 )
 
 config = context.config

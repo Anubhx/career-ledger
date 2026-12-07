@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { HealthBadge } from "@/components/HealthBadge";
+import { OpsStatusBar } from "@/components/OpsStatusBar";
 import {
   type ProfileVariant,
   type ResumeGenerateResponse,
@@ -511,14 +512,7 @@ export function ResumeStudioWorkspace() {
       </main>
 
       {/* Bottom status bar */}
-      <footer className="border-t border-[var(--line)] bg-[var(--surface)]">
-        <div className="mx-auto flex w-full max-w-[1440px] flex-wrap items-center justify-between gap-4 px-5 py-2.5 text-[12px] text-[var(--slate)]">
-          <span style={{ fontFamily: "var(--font-mono)" }}>
-            milestone: m3-resume-studio · exports: {history.length}
-          </span>
-          <span>Every claim traced to user_verified career_facts</span>
-        </div>
-      </footer>
+      <OpsStatusBar rightLabel="Every claim traced to user_verified career_facts" />
     </div>
   );
 }

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
 import { HealthBadge } from "@/components/HealthBadge";
+import { OpsStatusBar } from "@/components/OpsStatusBar";
 import { VerifiedStatusChip } from "@/components/StatusChip";
 import {
   type CareerFact,
@@ -751,15 +752,7 @@ export function ProfilesWorkspace() {
       </main>
 
       {/* Bottom status bar */}
-      <footer className="border-t border-[var(--line)] bg-[var(--surface)]">
-        <div className="mx-auto flex w-full max-w-[1440px] flex-wrap items-center justify-between gap-4 px-5 py-2.5 text-[12px] text-[var(--slate)]">
-          <span style={{ fontFamily: "var(--font-mono)" }}>
-            milestone: m2-role-profiles · variants: {variants.length} ·
-            verified_facts: {verifiedFacts.length}
-          </span>
-          <span>Human approval required for all external submissions</span>
-        </div>
-      </footer>
+      <OpsStatusBar rightLabel="Human approval required for all external submissions" />
     </div>
   );
 }

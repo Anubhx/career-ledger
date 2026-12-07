@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { HealthBadge } from "@/components/HealthBadge";
 import { MappingPreviewTable } from "@/components/MappingPreviewTable";
+import { OpsStatusBar } from "@/components/OpsStatusBar";
 import { VerifiedStatusChip } from "@/components/StatusChip";
 import {
   type CareerFact,
@@ -825,15 +826,7 @@ export function CareerWorkspace() {
       </main>
 
       {/* Bottom status bar */}
-      <footer className="border-t border-[var(--line)] bg-[var(--surface)]">
-        <div className="mx-auto flex w-full max-w-[1440px] flex-wrap items-center justify-between gap-4 px-5 py-2.5 text-[12px] text-[var(--slate)]">
-          <span style={{ fontFamily: "var(--font-mono)" }}>
-            milestone: m1-career-library · facts: {totalCount} · conflicts:{" "}
-            {conflictCount}
-          </span>
-          <span>Human approval required for all external submissions</span>
-        </div>
-      </footer>
+      <OpsStatusBar rightLabel="Human approval required for all external submissions" />
     </div>
   );
 }

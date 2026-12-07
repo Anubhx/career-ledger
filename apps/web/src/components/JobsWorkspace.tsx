@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
 import { HealthBadge } from "@/components/HealthBadge";
+import { OpsStatusBar } from "@/components/OpsStatusBar";
 import {
   type AdapterInfo,
   type JobDetailResponse,
@@ -777,15 +778,7 @@ export function JobsWorkspace() {
         </aside>
       </main>
 
-      <footer className="border-t border-[var(--line)] bg-[var(--surface)]">
-        <div className="mx-auto flex w-full max-w-[1440px] flex-wrap items-center justify-between gap-4 px-5 py-2.5 text-[12px] text-[var(--slate)]">
-          <span style={{ fontFamily: "var(--font-mono)" }}>
-            milestone: m4-job-inbox · jobs: {jobs.length} · adapters:{" "}
-            {adapters.length} (manual_only)
-          </span>
-          <span>All scraped job descriptions treated as untrusted data</span>
-        </div>
-      </footer>
+      <OpsStatusBar rightLabel="All scraped job descriptions treated as untrusted data" />
     </div>
   );
 }

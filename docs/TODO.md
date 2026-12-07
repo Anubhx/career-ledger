@@ -67,13 +67,13 @@ tests pass, and a short manual verification of the exit condition in `plan.md`.
 - [x] No final submit without a separate, explicit approval step
 
 ## M8 — Persistence
-- [ ] launchd LaunchAgent for the worker (RunAtLoad, KeepAlive)
-- [ ] Startup sequence: migrations → disk-space check → model-service health → stale-lease recovery
-- [ ] Idempotency keys on queued jobs — a restart never duplicates a submission
-- [ ] Never auto-replay a final-submit action after a crash; mark unknown, ask user
-- [ ] Pause-on-battery, quiet hours, max concurrent browser sessions, max daily runs
-- [ ] Visible heartbeat / last sync / queue depth / last error in the dashboard
-- [ ] Weekly backup job + a tested restore (not just a tested backup)
+- [x] launchd LaunchAgent for the worker (RunAtLoad, KeepAlive)
+- [x] Startup sequence: migrations → disk-space check → model-service health → stale-lease recovery
+- [x] Idempotency keys on queued jobs — a restart never duplicates a submission
+- [x] Never auto-replay a final-submit action after a crash; mark unknown, ask user
+- [x] Pause-on-battery, quiet hours, max concurrent browser sessions, max daily runs
+- [x] Visible heartbeat / last sync / queue depth / last error in the dashboard
+- [x] Weekly backup job + a tested restore (not just a tested backup)
 
 ## M9 — Portfolio Release
 - [ ] Seeded demo dataset (never your private personal records)
