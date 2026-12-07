@@ -27,15 +27,15 @@ tests pass, and a short manual verification of the exit condition in `plan.md`.
 - [x] Guard rail: variants can reorder/emphasize facts, never add new claims
 
 ## M3 — Resume Studio
-- [ ] Job-description parser (title, responsibilities, required/preferred skills, seniority, location)
-- [ ] Fact retrieval by tag (+ SQL search; embeddings only if this proves insufficient)
-- [ ] Structured resume plan generator (summary, skills, bullets, projects, education)
-- [ ] Controlled rewrite step — AI rewrites only selected facts, no free invention
-- [ ] Claim validator: every employer/date/tool/metric traced to a source fact
-- [ ] DOCX + PDF renderer with ATS-safe templates (one-column, no graphics-only data)
-- [ ] PDF text-extraction check compared against the structured source
-- [ ] Version + provenance stored per generated resume
-- [ ] Golden test: known facts in → expected fields out, zero invented dates/metrics
+- [x] Job-description parser (title, responsibilities, required/preferred skills, seniority, location)
+- [x] Fact retrieval by tag (+ SQL search; embeddings only if this proves insufficient)
+- [x] Structured resume plan generator (summary, skills, bullets, projects, education)
+- [x] Controlled rewrite step — AI rewrites only selected facts, no free invention
+- [x] Claim validator: every employer/date/tool/metric traced to a source fact
+- [x] DOCX + PDF renderer with ATS-safe templates (one-column, no graphics-only data)
+- [x] PDF text-extraction check compared against the structured source
+- [x] Version + provenance stored per generated resume
+- [x] Golden test: known facts in → expected fields out, zero invented dates/metrics
 
 ## M4 — Job Inbox
 - [ ] Adapter interface (`can_handle`, `policy_status`, `inspect_application`, …)

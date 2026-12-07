@@ -99,6 +99,92 @@ export interface ProfileVariant {
   updated_at: string;
 }
 
+export interface ResumeClaimItem {
+  text: string;
+  source_fact_ids: number[];
+  source_paths: string[];
+}
+
+export interface StructuredResumePlan {
+  header: {
+    name: string;
+    email: string | null;
+    phone: string | null;
+    location: string | null;
+    website: string | null;
+    linkedin: string | null;
+    github: string | null;
+    source_fact_ids: number[];
+  };
+  summary: ResumeClaimItem | null;
+  skills: ResumeClaimItem[];
+  experience: {
+    company: string;
+    role: string;
+    start_date: string | null;
+    end_date: string | null;
+    location: string | null;
+    bullets: ResumeClaimItem[];
+    source_fact_ids: number[];
+    source_paths: string[];
+  }[];
+  projects: {
+    name: string;
+    description: string | null;
+    bullets: ResumeClaimItem[];
+    source_fact_ids: number[];
+    source_paths: string[];
+  }[];
+  education: {
+    institution: string;
+    degree: string | null;
+    field: string | null;
+    start_date: string | null;
+    end_date: string | null;
+    source_fact_ids: number[];
+    source_paths: string[];
+  }[];
+  certifications: ResumeClaimItem[];
+}
+
+export interface ResumeRecord {
+  id: number;
+  variant_id: number;
+  job_id: number | null;
+  file_path: string;
+  format: "docx" | "pdf";
+  checksum: string;
+  version: number;
+  model_used: string;
+  prompt_version: string;
+  provenance_json: string;
+  generated_at: string;
+}
+
+export interface ResumeGenerateResponse {
+  parsed_jd: {
+    title: string | null;
+    seniority: string | null;
+    location: string | null;
+    responsibilities: string[];
+    required_skills: string[];
+    preferred_skills: string[];
+  };
+  plan: StructuredResumePlan;
+  validation: {
+    passed: boolean;
+    errors: string[];
+    checked_claims: number;
+    traced_fact_ids: number[];
+  };
+  pdf_check: {
+    passed: boolean;
+    missing_tokens: string[];
+    extracted_char_count: number;
+  } | null;
+  resumes: ResumeRecord[];
+}
+
 const API_BASE =
   process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000";
 
@@ -259,4 +345,28 @@ export async function deleteProfile(variantId: number): Promise<void> {
     }
     throw new Error(detail);
   }
+}
+
+export async function fetchResumes(): Promise<ResumeRecord[]> {
+  const res = await fetch(`${API_BASE}/api/resumes`);
+  return handleJson<ResumeRecord[]>(res);
+}
+
+export async function generateResume(payload: {
+  variant_id: number;
+  job_description: string;
+  company_name?: string;
+  formats: ("docx" | "pdf")[];
+  use_ai_rewrite: boolean;
+}): Promise<ResumeGenerateResponse> {
+  const res = await fetch(`${API_BASE}/api/resumes/generate`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  return handleJson<ResumeGenerateResponse>(res);
+}
+
+export function getResumeDownloadUrl(resumeId: number): string {
+  return `${API_BASE}/api/resumes/${resumeId}/download`;
 }

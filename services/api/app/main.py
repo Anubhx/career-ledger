@@ -4,6 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api.facts import router as facts_router
 from app.api.imports import router as imports_router
 from app.api.profiles import router as profiles_router
+from app.api.resumes import router as resumes_router
 from app.core.config import settings
 from app.core.db import check_db_connection
 
@@ -27,6 +28,7 @@ app.add_middleware(
 app.include_router(imports_router)
 app.include_router(facts_router)
 app.include_router(profiles_router)
+app.include_router(resumes_router)
 
 
 @app.get("/health")

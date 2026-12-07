@@ -24,6 +24,7 @@ import {
 const NAV_ITEMS = [
   { label: "Career", href: "/", active: true },
   { label: "Profiles", href: "/profiles", active: false },
+  { label: "Studio", href: "/resumes", active: false },
   { label: "Jobs", href: "#jobs", active: false },
   { label: "Apps", href: "#apps", active: false },
 ];
