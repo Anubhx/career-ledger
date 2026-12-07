@@ -48,6 +48,8 @@ def _build_latex_source(plan: StructuredResumePlan) -> str:
     lines: list[str] = [
         r"\documentclass{resume}",
         r"\usepackage[left=0.38in,top=0.18in,right=0.38in,bottom=0.18in]{geometry}",
+        r"\usepackage[none]{hyphenat}",
+        r"\sloppy",
         r"\def\namesize{\Large}",
         r"\def\nameskip{\smallskip}",
         r"\def\addressskip{\smallskip}",
@@ -520,7 +522,8 @@ def verify_pdf_text_extraction(
     reader = PdfReader(str(pdf_path))
     extracted = "\n".join(page.extract_text() or "" for page in reader.pages)
     nfkc = unicodedata.normalize("NFKC", extracted)
-    normalized = re.sub(r"\s+", " ", nfkc).lower()
+    dehyphenated = re.sub(r"-\s*\n\s*", "", nfkc)
+    normalized = re.sub(r"\s+", " ", dehyphenated).lower()
     compact_normalized = normalized.replace(" ", "")
 
     expected_tokens: list[str] = [plan.header.name]

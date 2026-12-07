@@ -84,6 +84,20 @@ def _seed_golden_facts(SessionLocal: sessionmaker[Session]) -> None:
             verified_status=VerifiedStatus.USER_VERIFIED.value,
         ),
         CareerFact(
+            category="skill",
+            canonical_key="skill[2].name",
+            value="Information Architecture",
+            source_path="data/imports/golden.json#$.skills[2].name",
+            verified_status=VerifiedStatus.USER_VERIFIED.value,
+        ),
+        CareerFact(
+            category="skill",
+            canonical_key="skill[3].name",
+            value="Affinity Mapping",
+            source_path="data/imports/golden.json#$.skills[3].name",
+            verified_status=VerifiedStatus.USER_VERIFIED.value,
+        ),
+        CareerFact(
             category="experience",
             canonical_key="experience[0].company",
             value="Analytical Engine Co",
