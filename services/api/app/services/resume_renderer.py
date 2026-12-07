@@ -3,6 +3,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+import unicodedata
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -518,7 +519,9 @@ def verify_pdf_text_extraction(
     """Extract text from generated PDF and verify structured source fields are readable."""
     reader = PdfReader(str(pdf_path))
     extracted = "\n".join(page.extract_text() or "" for page in reader.pages)
-    normalized = re.sub(r"\s+", " ", extracted).lower()
+    nfkc = unicodedata.normalize("NFKC", extracted)
+    normalized = re.sub(r"\s+", " ", nfkc).lower()
+    compact_normalized = normalized.replace(" ", "")
 
     expected_tokens: list[str] = [plan.header.name]
     for skill in plan.skills:
@@ -536,9 +539,13 @@ def verify_pdf_text_extraction(
         if edu.institution:
             expected_tokens.append(edu.institution)
 
-    missing = [
-        tok for tok in expected_tokens if tok and re.sub(r"\s+", " ", tok).lower() not in normalized
-    ]
+    missing: list[str] = []
+    for tok in expected_tokens:
+        if not tok:
+            continue
+        norm_tok = re.sub(r"\s+", " ", unicodedata.normalize("NFKC", tok)).lower()
+        if norm_tok not in normalized and norm_tok.replace(" ", "") not in compact_normalized:
+            missing.append(tok)
     page_count = len(reader.pages)
     return PdfTextCheckReport(
         passed=len(missing) == 0 and len(extracted.strip()) > 0 and page_count <= 2,
