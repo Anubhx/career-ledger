@@ -217,6 +217,37 @@ export interface AdapterInfo {
   terms_url: string;
 }
 
+export interface JobMatchRecord {
+  id: number;
+  job_id: number;
+  profile_id: number;
+  eligible: boolean;
+  score: number;
+  confidence: number;
+  confidence_label: "High" | "Medium" | "Low";
+  explanation: {
+    gates: { gate: string; passed: boolean; reason: string }[];
+    components: {
+      dimension: string;
+      weight: number;
+      raw_score: number;
+      weighted_contribution: number;
+      summary: string;
+    }[];
+    matched_evidence: {
+      fact_id: number;
+      canonical_key: string;
+      value: string;
+      source_path: string;
+      matched_term: string;
+    }[];
+    missing_requirements: string[];
+    assumptions: string[];
+    completeness_notes: string[];
+  };
+  scored_at: string;
+}
+
 const API_BASE =
   process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000";
 
@@ -461,4 +492,21 @@ export async function refreshJob(jobId: number): Promise<JobRecord> {
     body: JSON.stringify({ mark_expired: false }),
   });
   return handleJson<JobRecord>(res);
+}
+
+export async function fetchJobMatches(jobId: number): Promise<JobMatchRecord[]> {
+  const res = await fetch(`${API_BASE}/api/matches?job_id=${jobId}`);
+  return handleJson<JobMatchRecord[]>(res);
+}
+
+export async function scoreJobMatch(payload: {
+  job_id: number;
+  profile_id: number;
+}): Promise<JobMatchRecord> {
+  const res = await fetch(`${API_BASE}/api/matches/score`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  return handleJson<JobMatchRecord>(res);
 }

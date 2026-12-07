@@ -46,10 +46,10 @@ tests pass, and a short manual verification of the exit condition in `plan.md`.
 - [x] Job status lifecycle implemented end-to-end
 
 ## M5 — Matching
-- [ ] Eligibility gates separated from fit score (hard disqualifiers never hidden in a weight)
-- [ ] Weighted fit score (configurable weights, sane defaults)
-- [ ] Confidence score based on job-description completeness
-- [ ] Human-readable match explanation (matched evidence, missing requirements, assumptions)
+- [x] Eligibility gates separated from fit score (hard disqualifiers never hidden in a weight)
+- [x] Weighted fit score (configurable weights, sane defaults)
+- [x] Confidence score based on job-description completeness
+- [x] Human-readable match explanation (matched evidence, missing requirements, assumptions)
 
 ## M6 — Application Desk
 - [ ] Screening-answer drafting with evidence references

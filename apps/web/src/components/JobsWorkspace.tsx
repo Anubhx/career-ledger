@@ -7,12 +7,17 @@ import { HealthBadge } from "@/components/HealthBadge";
 import {
   type AdapterInfo,
   type JobDetailResponse,
+  type JobMatchRecord,
   type JobRecord,
+  type ProfileVariant,
   fetchJobAdapters,
   fetchJobDetail,
+  fetchJobMatches,
   fetchJobs,
+  fetchProfiles,
   importManualJob,
   refreshJob,
+  scoreJobMatch,
   updateJobStatus,
 } from "@/lib/api";
 
@@ -57,8 +62,13 @@ const NEXT_STEPS: Record<string, string[]> = {
 export function JobsWorkspace() {
   const [jobs, setJobs] = useState<JobRecord[]>([]);
   const [adapters, setAdapters] = useState<AdapterInfo[]>([]);
+  const [profiles, setProfiles] = useState<ProfileVariant[]>([]);
+  const [selectedProfileId, setSelectedProfileId] = useState<number | null>(
+    null
+  );
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [detail, setDetail] = useState<JobDetailResponse | null>(null);
+  const [matchResult, setMatchResult] = useState<JobMatchRecord | null>(null);
 
   const [statusFilter, setStatusFilter] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
@@ -91,11 +101,14 @@ export function JobsWorkspace() {
         q: searchQuery || undefined,
       }),
       fetchJobAdapters(),
+      fetchProfiles(),
     ])
-      .then(([jList, aList]) => {
+      .then(([jList, aList, pList]) => {
         if (cancelled) return;
         setJobs(jList);
         setAdapters(aList);
+        setProfiles(pList);
+        if (pList[0]) setSelectedProfileId((prev) => prev ?? pList[0].id);
         setError(null);
       })
       .catch((err: unknown) => {
@@ -116,9 +129,12 @@ export function JobsWorkspace() {
   useEffect(() => {
     if (selectedId === null) return;
     let cancelled = false;
-    fetchJobDetail(selectedId)
-      .then((d) => {
-        if (!cancelled) setDetail(d);
+    Promise.all([fetchJobDetail(selectedId), fetchJobMatches(selectedId)])
+      .then(([d, matches]) => {
+        if (!cancelled) {
+          setDetail(d);
+          setMatchResult(matches[0] ?? null);
+        }
       })
       .catch((err: unknown) => {
         if (!cancelled) {
@@ -195,6 +211,27 @@ export function JobsWorkspace() {
       setNotice("Staleness refresh complete.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Refresh failed.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleScoreMatch() {
+    if (!detail || selectedProfileId === null) return;
+    setSaving(true);
+    setError(null);
+    try {
+      const scored = await scoreJobMatch({
+        job_id: detail.job.id,
+        profile_id: selectedProfileId,
+      });
+      setMatchResult(scored);
+      await reloadJobs();
+      const updated = await fetchJobDetail(detail.job.id);
+      setDetail(updated);
+      setNotice("Match scored with evidence breakdown.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to score match.");
     } finally {
       setSaving(false);
     }
@@ -593,7 +630,7 @@ export function JobsWorkspace() {
               </div>
 
               {detail.duplicates.length > 0 ? (
-                <div className="space-y-1.5">
+                <div className="space-y-1.5 border-b border-[var(--line)] pb-3">
                   <p className="font-medium text-[var(--ink)]">
                     Linked duplicate sources ({detail.duplicates.length})
                   </p>
@@ -609,6 +646,132 @@ export function JobsWorkspace() {
                   </ul>
                 </div>
               ) : null}
+
+              {/* Explainable Match Scoring */}
+              <div className="space-y-3">
+                <p className="font-medium text-[var(--ink)]">
+                  Explainable match
+                </p>
+                <div className="flex gap-2">
+                  <select
+                    aria-label="Profile variant for scoring"
+                    value={selectedProfileId ?? ""}
+                    onChange={(e) =>
+                      setSelectedProfileId(Number(e.target.value))
+                    }
+                    className="flex-1 rounded border border-[var(--line)] bg-[var(--surface)] px-2 py-1 text-[12px] text-[var(--ink)]"
+                  >
+                    {profiles.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    disabled={saving || selectedProfileId === null}
+                    onClick={handleScoreMatch}
+                    className="rounded border border-[var(--ledger)] bg-[var(--surface)] px-2.5 py-1 text-[12px] font-medium text-[var(--ledger)]"
+                  >
+                    Score match
+                  </button>
+                </div>
+
+                {matchResult ? (
+                  <div className="space-y-3 border border-[var(--line)] bg-[var(--surface)] p-3">
+                    <div className="flex items-baseline justify-between gap-2 border-b border-[var(--line)] pb-2">
+                      <div>
+                        <span
+                          className="text-[24px] font-semibold text-[var(--ink)]"
+                          style={{ fontFamily: "var(--font-display)" }}
+                        >
+                          {matchResult.score}
+                        </span>
+                        <span className="text-[12px] text-[var(--slate)]">
+                          {" "}
+                          / 100
+                        </span>
+                      </div>
+                      <span className="text-[12px] text-[var(--slate)]">
+                        {matchResult.confidence_label} confidence (
+                        {matchResult.confidence}%)
+                      </span>
+                    </div>
+
+                    <div className="space-y-1">
+                      <p
+                        className={
+                          matchResult.eligible
+                            ? "font-medium text-[var(--verified)]"
+                            : "font-medium text-[var(--stale)]"
+                        }
+                      >
+                        {matchResult.eligible
+                          ? "Eligibility gates: Passed"
+                          : "Eligibility gates: Disqualified"}
+                      </p>
+                      <ul className="space-y-1 text-[12px] text-[var(--slate)]">
+                        {matchResult.explanation.gates.map((g) => (
+                          <li key={g.gate}>
+                            {g.passed ? "Pass" : "Fail"} · {g.gate}: {g.reason}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    {matchResult.explanation.matched_evidence.length > 0 ? (
+                      <div className="space-y-1 border-t border-[var(--line)] pt-2">
+                        <p className="font-medium text-[var(--ink)]">
+                          Matched evidence
+                        </p>
+                        <ul className="space-y-1 text-[12px]">
+                          {matchResult.explanation.matched_evidence.map(
+                            (ev, idx) => (
+                              <li key={`${ev.fact_id}-${idx}`}>
+                                <span className="text-[var(--ink)]">
+                                  {ev.matched_term}: {ev.value}
+                                </span>{" "}
+                                <span
+                                  className="text-[11px] text-[var(--slate)]"
+                                  style={{ fontFamily: "var(--font-mono)" }}
+                                >
+                                  [fact #{ev.fact_id}]
+                                </span>
+                              </li>
+                            )
+                          )}
+                        </ul>
+                      </div>
+                    ) : null}
+
+                    {matchResult.explanation.missing_requirements.length > 0 ? (
+                      <div className="space-y-1 border-t border-[var(--line)] pt-2">
+                        <p className="font-medium text-[var(--review)]">
+                          Missing requirements
+                        </p>
+                        <p className="text-[12px] text-[var(--slate)]">
+                          {matchResult.explanation.missing_requirements.join(
+                            ", "
+                          )}
+                        </p>
+                      </div>
+                    ) : null}
+
+                    {matchResult.explanation.assumptions.length > 0 ? (
+                      <div className="space-y-1 border-t border-[var(--line)] pt-2">
+                        <p className="font-medium text-[var(--ink)]">
+                          Assumptions
+                        </p>
+                        <ul className="list-disc pl-4 space-y-0.5 text-[12px] text-[var(--slate)]">
+                          {matchResult.explanation.assumptions.map((a, i) => (
+                            <li key={i}>{a}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    ) : null}
+                  </div>
+                ) : null}
+              </div>
             </div>
           )}
         </aside>
