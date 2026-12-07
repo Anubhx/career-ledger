@@ -185,6 +185,38 @@ export interface ResumeGenerateResponse {
   resumes: ResumeRecord[];
 }
 
+export interface JobRecord {
+  id: number;
+  canonical_url: string;
+  source: string;
+  source_job_id: string | null;
+  company: string;
+  title: string;
+  location: string;
+  description: string;
+  posted_at: string | null;
+  status: string;
+  canonical_job_id: number | null;
+  dedupe_key: string;
+  status_reason: string | null;
+  last_refreshed_at: string | null;
+  expires_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface JobDetailResponse {
+  job: JobRecord;
+  duplicates: JobRecord[];
+  canonical_job: JobRecord | null;
+}
+
+export interface AdapterInfo {
+  name: string;
+  policy_status: string;
+  terms_url: string;
+}
+
 const API_BASE =
   process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000";
 
@@ -369,4 +401,64 @@ export async function generateResume(payload: {
 
 export function getResumeDownloadUrl(resumeId: number): string {
   return `${API_BASE}/api/resumes/${resumeId}/download`;
+}
+
+export async function fetchJobs(params?: {
+  status?: string;
+  q?: string;
+  include_duplicates?: boolean;
+}): Promise<JobRecord[]> {
+  const qs = new URLSearchParams();
+  if (params?.status) qs.set("status", params.status);
+  if (params?.q) qs.set("q", params.q);
+  if (params?.include_duplicates === false) qs.set("include_duplicates", "false");
+  const suffix = qs.toString() ? `?${qs.toString()}` : "";
+  const res = await fetch(`${API_BASE}/api/jobs${suffix}`);
+  return handleJson<JobRecord[]>(res);
+}
+
+export async function fetchJobDetail(jobId: number): Promise<JobDetailResponse> {
+  const res = await fetch(`${API_BASE}/api/jobs/${jobId}`);
+  return handleJson<JobDetailResponse>(res);
+}
+
+export async function fetchJobAdapters(): Promise<AdapterInfo[]> {
+  const res = await fetch(`${API_BASE}/api/jobs/adapters`);
+  return handleJson<AdapterInfo[]>(res);
+}
+
+export async function importManualJob(payload: {
+  url: string;
+  company: string;
+  title: string;
+  location: string;
+  description: string;
+}): Promise<{ job: JobRecord; deduplicated: boolean; matched_by: string | null }> {
+  const res = await fetch(`${API_BASE}/api/jobs/import-manual`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  return handleJson(res);
+}
+
+export async function updateJobStatus(
+  jobId: number,
+  payload: { status: string; reason?: string }
+): Promise<JobRecord> {
+  const res = await fetch(`${API_BASE}/api/jobs/${jobId}/status`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  return handleJson<JobRecord>(res);
+}
+
+export async function refreshJob(jobId: number): Promise<JobRecord> {
+  const res = await fetch(`${API_BASE}/api/jobs/${jobId}/refresh`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ mark_expired: false }),
+  });
+  return handleJson<JobRecord>(res);
 }

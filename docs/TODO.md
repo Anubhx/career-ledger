@@ -38,12 +38,12 @@ tests pass, and a short manual verification of the exit condition in `plan.md`.
 - [x] Golden test: known facts in → expected fields out, zero invented dates/metrics
 
 ## M4 — Job Inbox
-- [ ] Adapter interface (`can_handle`, `policy_status`, `inspect_application`, …)
-- [ ] Manual URL import adapter (works without any platform integration)
-- [ ] One or two official-API/feed adapters where terms clearly allow it
-- [ ] Deduplication: canonical URL → source job ID → normalized company+title+location+date
-- [ ] Expiry/staleness refresh before prep begins on a saved job
-- [ ] Job status lifecycle implemented end-to-end
+- [x] Adapter interface (`can_handle`, `policy_status`, `inspect_application`, …)
+- [x] Manual URL import adapter (works without any platform integration)
+- [x] One or two official-API/feed adapters where terms clearly allow it
+- [x] Deduplication: canonical URL → source job ID → normalized company+title+location+date
+- [x] Expiry/staleness refresh before prep begins on a saved job
+- [x] Job status lifecycle implemented end-to-end
 
 ## M5 — Matching
 - [ ] Eligibility gates separated from fit score (hard disqualifiers never hidden in a weight)

@@ -19,7 +19,7 @@ const NAV_ITEMS = [
   { label: "Career", href: "/", active: false },
   { label: "Profiles", href: "/profiles", active: true },
   { label: "Studio", href: "/resumes", active: false },
-  { label: "Jobs", href: "#jobs", active: false },
+  { label: "Jobs", href: "/jobs", active: false },
   { label: "Apps", href: "#apps", active: false },
 ];
 
