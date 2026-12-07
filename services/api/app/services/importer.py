@@ -34,9 +34,11 @@ _IDENTITY_FIELDS = {
     "countrycode": "identity.country",
     "region": "identity.region",
     "website": "identity.website",
+    "portfolio": "identity.website",
     "url": "identity.website",
     "linkedin": "identity.linkedin",
     "github": "identity.github",
+    "behance": "identity.behance",
 }
 
 _SUMMARY_FIELDS = {
@@ -51,6 +53,7 @@ _SECTION_ALIASES: dict[str, str] = {
     "basics": "identity",
     "profile": "identity",
     "personal": "identity",
+    "personal_info": "identity",
     "work": "experience",
     "experience": "experience",
     "experiences": "experience",
@@ -220,6 +223,12 @@ def _map_path(json_path: str) -> tuple[str | None, str | None]:
     if section == "skill":
         if root_idx is not None and len(parts) == 1:
             return "skill", f"skill[{root_idx}].name"
+        if root_idx is None and len(parts) == 2:
+            group_match = re.match(r"^([A-Za-z0-9_-]+)\[(\d+)\]$", parts[1])
+            if group_match:
+                gname = group_match.group(1).lower()
+                gidx = group_match.group(2)
+                return "skill", f"skill.{gname}[{gidx}].name"
         if root_idx is not None and len(parts) >= 2:
             field_match = re.match(r"^([A-Za-z0-9_-]+)(?:\[(\d+)\])?$", parts[1])
             if field_match:
@@ -246,6 +255,12 @@ def _map_path(json_path: str) -> tuple[str | None, str | None]:
         mapped_field = _CERT_FIELDS.get(field_name)
         if mapped_field:
             return "certification", f"certification[{root_idx}].{mapped_field}"
+        return None, None
+
+    if section == "publication" and root_idx is not None and len(parts) >= 2:
+        field_name = re.sub(r"\[\d+\]$", "", parts[1]).lower()
+        if field_name in {"title", "name", "publisher", "platform", "url", "date", "summary"}:
+            return "publication", f"publication[{root_idx}].{field_name}"
         return None, None
 
     return None, None
