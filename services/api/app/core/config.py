@@ -30,6 +30,10 @@ class Settings(BaseSettings):
     ollama_model: str = ""
     gemini_api_key: str = ""
     gemini_api_keys: str = ""
+    gemini_api_key1: str = ""
+    gemini_api_key2: str = ""
+    gemini_api_key3: str = ""
+    gemini_api_key4: str = ""
     gemini_model: str = ""
 
     @property
@@ -39,8 +43,16 @@ class Settings(BaseSettings):
     @property
     def configured_gemini_keys(self) -> list[str]:
         keys = [k.strip() for k in self.gemini_api_keys.split(",") if k.strip()]
-        if self.gemini_api_key.strip() and self.gemini_api_key.strip() not in keys:
-            keys.insert(0, self.gemini_api_key.strip())
+        for single in (
+            self.gemini_api_key,
+            self.gemini_api_key1,
+            self.gemini_api_key2,
+            self.gemini_api_key3,
+            self.gemini_api_key4,
+        ):
+            val = single.strip()
+            if val and val not in keys:
+                keys.append(val)
         return keys
 
 

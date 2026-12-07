@@ -33,7 +33,7 @@ export function ResumeStudioWorkspace() {
   const [jobDescription, setJobDescription] = useState("");
   const [includeDocx, setIncludeDocx] = useState(true);
   const [includePdf, setIncludePdf] = useState(true);
-  const [useAiRewrite, setUseAiRewrite] = useState(false);
+  const [useAiRewrite, setUseAiRewrite] = useState(true);
 
   const [generating, setGenerating] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -440,6 +440,15 @@ export function ResumeStudioWorkspace() {
                     {result.validation.passed
                       ? `Passed (${result.validation.checked_claims} claims checked)`
                       : "Failed"}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[var(--slate)]">Model engine</dt>
+                  <dd
+                    className="mt-0.5 text-[12px] text-[var(--ink)]"
+                    style={{ fontFamily: "var(--font-mono)" }}
+                  >
+                    {result.resumes[0]?.model_used ?? "deterministic"}
                   </dd>
                 </div>
                 <div>
