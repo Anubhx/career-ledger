@@ -340,6 +340,22 @@ export async function updateFact(
   return handleJson<CareerFact>(res);
 }
 
+export async function bulkVerifyImported(
+  category?: string
+): Promise<{ updated_count: number }> {
+  const res = await fetch(`${API_BASE}/api/facts/bulk-status`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      from_status: "imported",
+      to_status: "user_verified",
+      category: category || null,
+      reason: "User verified imported career facts",
+    }),
+  });
+  return handleJson<{ updated_count: number }>(res);
+}
+
 export async function rollbackFact(
   factId: number,
   eventId: number

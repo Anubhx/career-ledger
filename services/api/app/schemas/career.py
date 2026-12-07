@@ -65,6 +65,17 @@ class FactUpdateIn(BaseModel):
     reason: str | None = None
 
 
+class BulkVerifyIn(BaseModel):
+    from_status: VerifiedStatusLiteral = "imported"
+    to_status: VerifiedStatusLiteral = "user_verified"
+    category: str | None = None
+    reason: str = "User bulk-verified imported facts"
+
+
+class BulkVerifyOut(BaseModel):
+    updated_count: int
+
+
 class ConflictResolveIn(BaseModel):
     verified_fact_ids: list[int] = Field(default_factory=list)
     rejected_fact_ids: list[int] = Field(default_factory=list)

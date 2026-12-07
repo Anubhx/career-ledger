@@ -7,6 +7,8 @@ from sqlalchemy.orm import Session
 from app.models.career import AuditEvent, CareerFact, VerifiedStatus
 from app.schemas.career import (
     AuditEventOut,
+    BulkVerifyIn,
+    BulkVerifyOut,
     CareerFactOut,
     ConflictResolveIn,
     FactDetailOut,
@@ -248,3 +250,39 @@ def resolve_conflict_group(
     for fact in facts:
         db.refresh(fact)
     return [CareerFactOut.model_validate(f) for f in facts]
+
+
+def bulk_update_fact_status(
+    db: Session,
+    payload: BulkVerifyIn,
+) -> BulkVerifyOut:
+    stmt = select(CareerFact).where(
+        CareerFact.verified_status == payload.from_status,
+        CareerFact.conflict_group_id.is_(None),
+    )
+    if payload.category:
+        stmt = stmt.where(CareerFact.category == payload.category)
+
+    facts = list(db.scalars(stmt).all())
+    for fact in facts:
+        before = _snapshot(fact)
+        fact.verified_status = payload.to_status
+        after = _snapshot(fact)
+        db.add(
+            AuditEvent(
+                actor="user",
+                action="bulk_status_change",
+                entity_type="career_fact",
+                entity_id=str(fact.id),
+                metadata_json=json.dumps(
+                    {
+                        "before": before,
+                        "after": after,
+                        "reason": payload.reason,
+                    }
+                ),
+            )
+        )
+
+    db.commit()
+    return BulkVerifyOut(updated_count=len(facts))

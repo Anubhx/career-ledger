@@ -13,6 +13,7 @@ import {
   type FactDetail,
   type ImportPreviewResponse,
   type VerifiedStatus,
+  bulkVerifyImported,
   commitImport,
   fetchFactDetail,
   fetchFacts,
@@ -283,6 +284,26 @@ export function CareerWorkspace() {
     }
   }
 
+  async function handleBulkVerify() {
+    setSavingDetail(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const res = await bulkVerifyImported(categoryFilter || undefined);
+      await loadFacts();
+      if (selectedFactId !== null) {
+        await loadDetail(selectedFactId);
+      }
+      setNotice(`Verified ${res.updated_count} imported career facts.`);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Failed to verify imported facts."
+      );
+    } finally {
+      setSavingDetail(false);
+    }
+  }
+
   const totalCount = Object.values(counts).reduce((a, b) => a + b, 0);
 
   return (
@@ -449,13 +470,25 @@ export function CareerWorkspace() {
               </p>
             </div>
             {!preview ? (
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                className="rounded bg-[var(--ledger)] px-3.5 py-2 text-[13px] font-medium text-[var(--ledger-ink)]"
-              >
-                Import profile JSON
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                {(counts["imported"] ?? 0) > 0 ? (
+                  <button
+                    type="button"
+                    disabled={savingDetail}
+                    onClick={handleBulkVerify}
+                    className="rounded border border-[var(--verified)] bg-[var(--surface)] px-3 py-2 text-[13px] font-medium text-[var(--verified)]"
+                  >
+                    Verify all imported ({counts["imported"]})
+                  </button>
+                ) : null}
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="rounded bg-[var(--ledger)] px-3.5 py-2 text-[13px] font-medium text-[var(--ledger-ink)]"
+                >
+                  Import profile JSON
+                </button>
+              </div>
             ) : null}
           </div>
 

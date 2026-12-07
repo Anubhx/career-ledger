@@ -5,6 +5,8 @@ from sqlalchemy.orm import Session
 
 from app.core.db import get_db
 from app.schemas.career import (
+    BulkVerifyIn,
+    BulkVerifyOut,
     CareerFactOut,
     ConflictResolveIn,
     FactDetailOut,
@@ -12,6 +14,7 @@ from app.schemas.career import (
     FactUpdateIn,
 )
 from app.services.facts import (
+    bulk_update_fact_status,
     get_fact_detail,
     list_facts,
     resolve_conflict_group,
@@ -77,3 +80,11 @@ def resolve_conflict_route(
         conflict_group_id=conflict_group_id,
         payload=payload,
     )
+
+
+@router.post("/bulk-status", response_model=BulkVerifyOut)
+def bulk_status_route(
+    payload: BulkVerifyIn,
+    db: DbSession,
+) -> BulkVerifyOut:
+    return bulk_update_fact_status(db=db, payload=payload)
