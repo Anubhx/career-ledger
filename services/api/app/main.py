@@ -1,0 +1,33 @@
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from app.core.config import settings
+from app.core.db import check_db_connection
+
+app = FastAPI(
+    title="Career Ledger API",
+    version="0.1.0",
+    description="Local-first, evidence-grounded career operations API.",
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        f"http://localhost:{settings.web_port}",
+        f"http://127.0.0.1:{settings.web_port}",
+    ],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+@app.get("/health")
+def health() -> dict[str, str]:
+    db_ok = check_db_connection()
+    return {
+        "status": "ok" if db_ok else "degraded",
+        "database": "ok" if db_ok else "error",
+        "app": "career-ledger-api",
+        "version": "0.1.0",
+    }

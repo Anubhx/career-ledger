@@ -1,0 +1,63 @@
+@import "tailwindcss";
+
+:root {
+  --paper: #F1F0EB;
+  --surface: #FFFFFF;
+  --ink: #1B1E1C;
+  --slate: #5A6460;
+  --line: #D9D7CE;
+  --ledger: #2C4A56;
+  --ledger-ink: #FFFFFF;
+  --verified: #3C6B48;
+  --review: #B2823A;
+  --stale: #9A5240;
+  --font-display: "Space Grotesk", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-sans: "Public Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #17191A;
+    --surface: #202322;
+    --ink: #ECEAE3;
+    --slate: #9CA6A1;
+    --line: #323735;
+    --ledger: #416878;
+    --ledger-ink: #FFFFFF;
+    --verified: #4E8A5D;
+    --review: #C99545;
+    --stale: #B86550;
+  }
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-slate: var(--slate);
+  --color-line: var(--line);
+  --color-ledger: var(--ledger);
+  --color-verified: var(--verified);
+  --color-review: var(--review);
+  --color-stale: var(--stale);
+  --font-display: var(--font-display);
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+}
+
+*:focus-visible {
+  outline: 2px solid var(--ledger);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
