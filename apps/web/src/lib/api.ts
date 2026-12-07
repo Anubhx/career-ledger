@@ -78,6 +78,27 @@ export interface ImportCommitResponse {
   created_facts: CareerFact[];
 }
 
+export interface EmphasisConfig {
+  themes: string[];
+  ordered_fact_ids: number[];
+}
+
+export interface ExclusionsConfig {
+  excluded_fact_ids: number[];
+  excluded_categories: string[];
+}
+
+export interface ProfileVariant {
+  id: number;
+  name: string;
+  target_titles: string[];
+  emphasis: EmphasisConfig;
+  exclusions: ExclusionsConfig;
+  version: number;
+  created_at: string;
+  updated_at: string;
+}
+
 const API_BASE =
   process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000";
 
@@ -186,4 +207,56 @@ export async function commitImport(payload: {
     body: JSON.stringify(payload),
   });
   return handleJson<ImportCommitResponse>(res);
+}
+
+export async function fetchProfiles(): Promise<ProfileVariant[]> {
+  const res = await fetch(`${API_BASE}/api/profiles`);
+  return handleJson<ProfileVariant[]>(res);
+}
+
+export async function createProfile(payload: {
+  name: string;
+  target_titles: string[];
+  emphasis: EmphasisConfig;
+  exclusions: ExclusionsConfig;
+}): Promise<ProfileVariant> {
+  const res = await fetch(`${API_BASE}/api/profiles`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  return handleJson<ProfileVariant>(res);
+}
+
+export async function updateProfile(
+  variantId: number,
+  payload: {
+    name?: string;
+    target_titles?: string[];
+    emphasis?: EmphasisConfig;
+    exclusions?: ExclusionsConfig;
+  }
+): Promise<ProfileVariant> {
+  const res = await fetch(`${API_BASE}/api/profiles/${variantId}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  return handleJson<ProfileVariant>(res);
+}
+
+export async function deleteProfile(variantId: number): Promise<void> {
+  const res = await fetch(`${API_BASE}/api/profiles/${variantId}`, {
+    method: "DELETE",
+  });
+  if (!res.ok) {
+    let detail = `HTTP ${res.status}`;
+    try {
+      const body = (await res.json()) as { detail?: string };
+      if (body.detail) detail = body.detail;
+    } catch {
+      // ignore
+    }
+    throw new Error(detail);
+  }
 }

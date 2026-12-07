@@ -21,10 +21,10 @@ tests pass, and a short manual verification of the exit condition in `plan.md`.
 - [x] Change log / rollback for any manual edit
 
 ## M2 — Role Profiles
-- [ ] `profile_variants` schema (target_titles, emphasis, exclusions, version)
-- [ ] Create/edit/delete UI for variants
-- [ ] Seed three starter variants (Product & UX / Software Engineering / AI & FDE)
-- [ ] Guard rail: variants can reorder/emphasize facts, never add new claims
+- [x] `profile_variants` schema (target_titles, emphasis, exclusions, version)
+- [x] Create/edit/delete UI for variants
+- [x] Seed three starter variants (Product & UX / Software Engineering / AI & FDE)
+- [x] Guard rail: variants can reorder/emphasize facts, never add new claims
 
 ## M3 — Resume Studio
 - [ ] Job-description parser (title, responsibilities, required/preferred skills, seniority, location)

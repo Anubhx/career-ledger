@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { HealthBadge } from "@/components/HealthBadge";
@@ -21,8 +22,8 @@ import {
 } from "@/lib/api";
 
 const NAV_ITEMS = [
-  { label: "Career", href: "#career", active: true },
-  { label: "Profiles", href: "#profiles", active: false },
+  { label: "Career", href: "/", active: true },
+  { label: "Profiles", href: "/profiles", active: false },
   { label: "Jobs", href: "#jobs", active: false },
   { label: "Apps", href: "#apps", active: false },
 ];
@@ -296,7 +297,7 @@ export function CareerWorkspace() {
             </span>
             <nav aria-label="Primary" className="flex items-center gap-1">
               {NAV_ITEMS.map((item) => (
-                <a
+                <Link
                   key={item.label}
                   href={item.href}
                   aria-current={item.active ? "page" : undefined}
@@ -307,7 +308,7 @@ export function CareerWorkspace() {
                   }
                 >
                   {item.label}
-                </a>
+                </Link>
               ))}
             </nav>
           </div>
