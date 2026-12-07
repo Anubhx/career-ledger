@@ -187,3 +187,59 @@ def test_guard_rail_forbids_new_claims_and_unverified_facts(
     assert resolved.status_code == 200
     facts = resolved.json()["facts"]
     assert [f["id"] for f in facts] == [v2_id]
+
+
+def test_excluding_project_name_excludes_entire_project_group(
+    db_and_client: tuple[sessionmaker[Session], TestClient],
+) -> None:
+    SessionLocal, client = db_and_client
+
+    with SessionLocal() as db:
+        p_name = CareerFact(
+            category="project",
+            canonical_key="project[0].name",
+            value="PropertyPal",
+            source_path="data/imports/p.json#$.projects[0].name",
+            verified_status=VerifiedStatus.USER_VERIFIED.value,
+        )
+        p_desc = CareerFact(
+            category="project",
+            canonical_key="project[0].description",
+            value="Mobile rental app",
+            source_path="data/imports/p.json#$.projects[0].description",
+            verified_status=VerifiedStatus.USER_VERIFIED.value,
+        )
+        p_kw = CareerFact(
+            category="project",
+            canonical_key="project[0].keyword[0]",
+            value="React Native",
+            source_path="data/imports/p.json#$.projects[0].keywords[0]",
+            verified_status=VerifiedStatus.USER_VERIFIED.value,
+        )
+        p_keep = CareerFact(
+            category="project",
+            canonical_key="project[1].name",
+            value="CritiqueAI",
+            source_path="data/imports/p.json#$.projects[1].name",
+            verified_status=VerifiedStatus.USER_VERIFIED.value,
+        )
+        db.add_all([p_name, p_desc, p_kw, p_keep])
+        db.commit()
+        db.refresh(p_name)
+        db.refresh(p_keep)
+        name_id = p_name.id
+        keep_id = p_keep.id
+
+    res = client.post(
+        "/api/profiles",
+        json={
+            "name": "Filtered Projects",
+            "target_titles": ["AI Engineer"],
+            "exclusions": {"excluded_fact_ids": [name_id], "excluded_categories": []},
+        },
+    )
+    assert res.status_code == 201
+    vid = res.json()["id"]
+
+    resolved = client.get(f"/api/profiles/{vid}/resolved-facts").json()["facts"]
+    assert [f["id"] for f in resolved] == [keep_id]

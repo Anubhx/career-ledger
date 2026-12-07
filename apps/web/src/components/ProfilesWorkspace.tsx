@@ -147,12 +147,28 @@ export function ProfilesWorkspace() {
     setError(null);
   }
 
+  function getGroupFactIds(factId: number): number[] {
+    const target = verifiedFacts.find((f) => f.id === factId);
+    if (!target) return [factId];
+    const m = target.canonical_key.match(
+      /^((?:project|experience|education)\[\d+\]\.)(?:name|company|institution)$/
+    );
+    if (!m) return [factId];
+    const prefix = m[1];
+    return verifiedFacts
+      .filter((f) => f.canonical_key.startsWith(prefix))
+      .map((f) => f.id);
+  }
+
   function toggleEmphasize(factId: number) {
-    setExcludedFactIds((prev) => prev.filter((id) => id !== factId));
+    const groupIds = getGroupFactIds(factId);
+    const groupSet = new Set(groupIds);
+    const isCurrentlyEmphasized = orderedFactIds.includes(factId);
+    setExcludedFactIds((prev) => prev.filter((id) => !groupSet.has(id)));
     setOrderedFactIds((prev) =>
-      prev.includes(factId)
-        ? prev.filter((id) => id !== factId)
-        : [...prev, factId]
+      isCurrentlyEmphasized
+        ? prev.filter((id) => !groupSet.has(id))
+        : [...prev, ...groupIds.filter((id) => !prev.includes(id))]
     );
   }
 
@@ -170,11 +186,14 @@ export function ProfilesWorkspace() {
   }
 
   function toggleExcludeFact(factId: number) {
-    setOrderedFactIds((prev) => prev.filter((id) => id !== factId));
+    const groupIds = getGroupFactIds(factId);
+    const groupSet = new Set(groupIds);
+    const isCurrentlyExcluded = excludedFactIds.includes(factId);
+    setOrderedFactIds((prev) => prev.filter((id) => !groupSet.has(id)));
     setExcludedFactIds((prev) =>
-      prev.includes(factId)
-        ? prev.filter((id) => id !== factId)
-        : [...prev, factId]
+      isCurrentlyExcluded
+        ? prev.filter((id) => !groupSet.has(id))
+        : [...prev, ...groupIds.filter((id) => !prev.includes(id))]
     );
   }
 

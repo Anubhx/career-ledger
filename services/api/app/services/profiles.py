@@ -1,4 +1,5 @@
 import json
+import re
 
 from fastapi import HTTPException
 from sqlalchemy import select
@@ -343,8 +344,23 @@ def get_resolved_facts(db: Session, variant_id: int) -> ProfileResolvedFactsOut:
 
     excluded_ids = set(out.exclusions.excluded_fact_ids)
     excluded_cats = set(out.exclusions.excluded_categories)
+
+    excluded_prefixes: set[str] = set()
+    for f in verified_facts:
+        if f.id in excluded_ids:
+            m = re.match(
+                r"^((?:project|experience|education)\[\d+\]\.)(?:name|company|institution)$",
+                f.canonical_key,
+            )
+            if m:
+                excluded_prefixes.add(m.group(1))
+
     eligible = [
-        f for f in verified_facts if f.id not in excluded_ids and f.category not in excluded_cats
+        f
+        for f in verified_facts
+        if f.id not in excluded_ids
+        and f.category not in excluded_cats
+        and not any(f.canonical_key.startswith(pfx) for pfx in excluded_prefixes)
     ]
     by_id = {f.id: f for f in eligible}
 
