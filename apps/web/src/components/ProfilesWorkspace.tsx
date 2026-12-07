@@ -203,6 +203,87 @@ export function ProfilesWorkspace() {
     );
   }
 
+  // Compute role-based skill & project groups dynamically from verifiedFacts
+  const roleGroups = (() => {
+    const groups: { key: string; label: string; factIds: number[] }[] = [];
+
+    const skillBuckets = new Map<string, number[]>();
+    for (const f of verifiedFacts) {
+      if (f.category === "skill") {
+        const m = f.canonical_key.match(/^skill\.([a-z0-9_]+)\[\d+\]\./i);
+        if (m) {
+          const g = m[1];
+          const list = skillBuckets.get(g) ?? [];
+          list.push(f.id);
+          skillBuckets.set(g, list);
+        }
+      }
+    }
+    for (const [g, ids] of skillBuckets.entries()) {
+      groups.push({
+        key: `skill:${g}`,
+        label: `Skills · ${g.replace(/_/g, " ")}`,
+        factIds: ids,
+      });
+    }
+
+    const projectPrefixToRole = new Map<string, string>();
+    for (const f of verifiedFacts) {
+      if (f.category === "project") {
+        const m = f.canonical_key.match(/^(project\[\d+\]\.)category$/);
+        if (m) {
+          projectPrefixToRole.set(m[1], f.value);
+        }
+      }
+    }
+    const projectBuckets = new Map<string, number[]>();
+    for (const f of verifiedFacts) {
+      if (f.category === "project") {
+        const m = f.canonical_key.match(/^(project\[\d+\]\.)/);
+        if (m) {
+          const roleCat = projectPrefixToRole.get(m[1]);
+          if (roleCat) {
+            const list = projectBuckets.get(roleCat) ?? [];
+            list.push(f.id);
+            projectBuckets.set(roleCat, list);
+          }
+        }
+      }
+    }
+    for (const [roleCat, ids] of projectBuckets.entries()) {
+      groups.push({
+        key: `project:${roleCat}`,
+        label: `Projects · ${roleCat.replace(/_/g, " ")}`,
+        factIds: ids,
+      });
+    }
+
+    return groups;
+  })();
+
+  function applyGroupAction(
+    factIds: number[],
+    mode: "emphasize" | "include" | "exclude"
+  ) {
+    const idSet = new Set(factIds);
+    if (mode === "emphasize") {
+      setExcludedFactIds((prev) => prev.filter((id) => !idSet.has(id)));
+      setOrderedFactIds((prev) => [
+        ...prev,
+        ...factIds.filter((id) => !prev.includes(id)),
+      ]);
+    } else if (mode === "include") {
+      setExcludedFactIds((prev) => prev.filter((id) => !idSet.has(id)));
+      setOrderedFactIds((prev) => prev.filter((id) => !idSet.has(id)));
+    } else {
+      setOrderedFactIds((prev) => prev.filter((id) => !idSet.has(id)));
+      setExcludedFactIds((prev) => [
+        ...prev,
+        ...factIds.filter((id) => !prev.includes(id)),
+      ]);
+    }
+  }
+
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
     setSaving(true);
@@ -511,6 +592,56 @@ export function ProfilesWorkspace() {
                 })}
               </div>
             </div>
+
+            {/* Role-based skill & project group combinator */}
+            {roleGroups.length > 0 ? (
+              <div className="space-y-2 border-t border-[var(--line)] pt-3 text-[13px]">
+                <p className="font-medium text-[var(--ink)]">
+                  Role skill & project groups (combine any in this profile)
+                </p>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                  {roleGroups.map((grp) => (
+                    <div
+                      key={grp.key}
+                      className="flex items-center justify-between gap-2 border border-[var(--line)] bg-[var(--paper)] px-2.5 py-1.5"
+                    >
+                      <span className="text-[12px] font-medium text-[var(--ink)] truncate">
+                        {grp.label} ({grp.factIds.length})
+                      </span>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            applyGroupAction(grp.factIds, "emphasize")
+                          }
+                          className="rounded border border-[var(--ledger)] bg-[var(--surface)] px-2 py-0.5 text-[11px] font-medium text-[var(--ledger)]"
+                        >
+                          Emphasize
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            applyGroupAction(grp.factIds, "include")
+                          }
+                          className="rounded border border-[var(--line)] bg-[var(--surface)] px-2 py-0.5 text-[11px] text-[var(--ink)]"
+                        >
+                          Include
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            applyGroupAction(grp.factIds, "exclude")
+                          }
+                          className="rounded border border-[var(--stale)] bg-[var(--surface)] px-2 py-0.5 text-[11px] text-[var(--stale)]"
+                        >
+                          Exclude
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : null}
 
             {/* Verified facts ordering & exclusion table */}
             <div className="space-y-2 pt-2">

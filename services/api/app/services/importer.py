@@ -113,6 +113,7 @@ _EDUCATION_FIELDS = {
 _PROJECT_FIELDS = {
     "name": "name",
     "title": "name",
+    "category": "category",
     "description": "description",
     "summary": "description",
     "url": "url",
