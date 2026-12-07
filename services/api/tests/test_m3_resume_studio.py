@@ -174,6 +174,8 @@ def test_golden_resume_generation_docx_and_pdf(
             assert body["validation"]["passed"] is True
             assert body["validation"]["errors"] == []
             assert body["pdf_check"]["passed"] is True
+            assert body["pdf_check"]["page_count"] <= 2
+            assert len(body["plan"]["projects"]) <= 3
             assert len(body["resumes"]) == 2
 
             for r in body["resumes"]:

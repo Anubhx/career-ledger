@@ -179,6 +179,7 @@ export interface ResumeGenerateResponse {
   };
   pdf_check: {
     passed: boolean;
+    page_count?: number;
     missing_tokens: string[];
     extracted_char_count: number;
   } | null;

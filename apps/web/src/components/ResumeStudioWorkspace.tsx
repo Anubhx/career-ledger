@@ -207,11 +207,11 @@ export function ResumeStudioWorkspace() {
                 checked={useAiRewrite}
                 onChange={(e) => setUseAiRewrite(e.target.checked)}
               />
-              Controlled Ollama rewrite
+              Controlled AI tailoring (Gemini / Ollama)
             </label>
             <p className="mt-1 text-[12px] text-[var(--slate)]">
-              Rewrites selected facts only; deterministic validator blocks any
-              invented date or metric.
+              Selects top 3 projects and tightens bullets from verified facts
+              only; deterministic validator blocks any invented date or metric.
             </p>
           </div>
 
@@ -464,8 +464,8 @@ export function ResumeStudioWorkspace() {
                       }
                     >
                       {result.pdf_check.passed
-                        ? `Passed (${result.pdf_check.extracted_char_count} chars)`
-                        : `Missing: ${result.pdf_check.missing_tokens.join(", ")}`}
+                        ? `Passed (${result.pdf_check.page_count ?? 1} page · ${result.pdf_check.extracted_char_count} chars)`
+                        : `Failed (${result.pdf_check.page_count ?? "?"} pages · Missing: ${result.pdf_check.missing_tokens.join(", ")})`}
                     </dd>
                   </div>
                 ) : null}

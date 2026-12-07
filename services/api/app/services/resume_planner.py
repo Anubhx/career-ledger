@@ -94,7 +94,7 @@ def build_resume_plan(
             source_paths=[best_summary.source_path],
         )
 
-    # 3. Skills
+    # 3. Skills (ranked by JD + variant emphasis, capped at 20 for 1-2 page density)
     skill_facts = [facts_by_id[f.id] for f in facts_out if f.category == "skill"]
     skill_facts.sort(
         key=lambda f: _score_fact(f, jd_tokens, theme_tokens, order_rank),
@@ -106,7 +106,7 @@ def build_resume_plan(
             source_fact_ids=[sf.id],
             source_paths=[sf.source_path],
         )
-        for sf in skill_facts
+        for sf in skill_facts[:20]
     ]
 
     # 4. Experience grouped by index (experience[0], experience[1], ...)
@@ -146,13 +146,13 @@ def build_resume_plan(
                 start_date=by_suffix["start_date"].value if "start_date" in by_suffix else None,
                 end_date=by_suffix["end_date"].value if "end_date" in by_suffix else None,
                 location=by_suffix["location"].value if "location" in by_suffix else None,
-                bullets=bullets,
+                bullets=bullets[:4],
                 source_fact_ids=[gf.id for gf in grp_facts],
                 source_paths=[gf.source_path for gf in grp_facts],
             )
         )
 
-    # 5. Projects grouped by index
+    # 5. Projects grouped by index, ranked by JD + emphasis, capped at top 3
     proj_groups: dict[str, list[CareerFact]] = defaultdict(list)
     for f in facts_out:
         if f.category == "project":
@@ -160,7 +160,7 @@ def build_resume_plan(
             grp = m.group(1) if m else f"project[{f.id}]"
             proj_groups[grp].append(facts_by_id[f.id])
 
-    project_sections: list[ProjectSection] = []
+    scored_projects: list[tuple[int, ProjectSection]] = []
     for grp_key in sorted(proj_groups.keys()):
         grp_facts = proj_groups[grp_key]
         by_suffix = {}
@@ -180,15 +180,23 @@ def build_resume_plan(
         proj_name = by_suffix["name"].value if "name" in by_suffix else ""
         if not proj_name:
             continue
-        project_sections.append(
-            ProjectSection(
-                name=proj_name,
-                description=by_suffix["description"].value if "description" in by_suffix else None,
-                bullets=bullets,
-                source_fact_ids=[gf.id for gf in grp_facts],
-                source_paths=[gf.source_path for gf in grp_facts],
+        grp_score = sum(_score_fact(gf, jd_tokens, theme_tokens, order_rank)[0] for gf in grp_facts)
+        scored_projects.append(
+            (
+                grp_score,
+                ProjectSection(
+                    name=proj_name,
+                    description=by_suffix["description"].value
+                    if "description" in by_suffix
+                    else None,
+                    bullets=bullets[:2],
+                    source_fact_ids=[gf.id for gf in grp_facts],
+                    source_paths=[gf.source_path for gf in grp_facts],
+                ),
             )
         )
+    scored_projects.sort(key=lambda pair: pair[0], reverse=True)
+    project_sections = [proj for _, proj in scored_projects[:3]]
 
     # 6. Education grouped by index
     edu_groups: dict[str, list[CareerFact]] = defaultdict(list)

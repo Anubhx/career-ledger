@@ -16,7 +16,7 @@ def _resolve_database_url(raw_url: str) -> str:
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
-        env_file=str(REPO_ROOT / ".env"),
+        env_file=(str(REPO_ROOT / ".env"), str(REPO_ROOT / ".env.local")),
         env_file_encoding="utf-8",
         extra="ignore",
     )
@@ -29,10 +29,19 @@ class Settings(BaseSettings):
     ollama_base_url: str = "http://127.0.0.1:11434"
     ollama_model: str = ""
     gemini_api_key: str = ""
+    gemini_api_keys: str = ""
+    gemini_model: str = ""
 
     @property
     def resolved_database_url(self) -> str:
         return _resolve_database_url(self.database_url)
+
+    @property
+    def configured_gemini_keys(self) -> list[str]:
+        keys = [k.strip() for k in self.gemini_api_keys.split(",") if k.strip()]
+        if self.gemini_api_key.strip() and self.gemini_api_key.strip() not in keys:
+            keys.insert(0, self.gemini_api_key.strip())
+        return keys
 
 
 settings = Settings()

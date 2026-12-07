@@ -232,24 +232,24 @@ def render_pdf(plan: StructuredResumePlan, out_path: Path) -> tuple[str, str]:
         "ResumeSection",
         parent=styles["Normal"],
         fontName="Helvetica-Bold",
-        fontSize=10,
-        leading=13,
-        spaceBefore=8,
-        spaceAfter=3,
+        fontSize=9.5,
+        leading=12,
+        spaceBefore=6,
+        spaceAfter=2,
     )
     body_style = ParagraphStyle(
         "ResumeBody",
         parent=styles["Normal"],
         fontName="Helvetica",
-        fontSize=9.5,
-        leading=13,
-        spaceAfter=3,
+        fontSize=9,
+        leading=11.5,
+        spaceAfter=2,
     )
     bullet_style = ParagraphStyle(
         "ResumeBullet",
         parent=body_style,
-        leftIndent=12,
-        spaceAfter=2,
+        leftIndent=10,
+        spaceAfter=1.5,
     )
 
     story: list[object] = [Paragraph(_esc(plan.header.name), name_style)]
@@ -331,10 +331,10 @@ def render_pdf(plan: StructuredResumePlan, out_path: Path) -> tuple[str, str]:
     pdf_doc = SimpleDocTemplate(
         str(out_path),
         pagesize=letter,
-        topMargin=0.6 * inch,
-        bottomMargin=0.6 * inch,
-        leftMargin=0.65 * inch,
-        rightMargin=0.65 * inch,
+        topMargin=0.45 * inch,
+        bottomMargin=0.45 * inch,
+        leftMargin=0.55 * inch,
+        rightMargin=0.55 * inch,
     )
     pdf_doc.build(story)
     digest = hashlib.sha256(out_path.read_bytes()).hexdigest()
@@ -369,8 +369,10 @@ def verify_pdf_text_extraction(
     missing = [
         tok for tok in expected_tokens if tok and re.sub(r"\s+", " ", tok).lower() not in normalized
     ]
+    page_count = len(reader.pages)
     return PdfTextCheckReport(
-        passed=len(missing) == 0 and len(extracted.strip()) > 0,
+        passed=len(missing) == 0 and len(extracted.strip()) > 0 and page_count <= 2,
+        page_count=page_count,
         missing_tokens=missing,
         extracted_char_count=len(extracted),
     )

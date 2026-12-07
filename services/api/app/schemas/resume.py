@@ -78,6 +78,7 @@ class ClaimValidationReport(BaseModel):
 
 class PdfTextCheckReport(BaseModel):
     passed: bool
+    page_count: int = 0
     missing_tokens: list[str] = Field(default_factory=list)
     extracted_char_count: int = 0
 
