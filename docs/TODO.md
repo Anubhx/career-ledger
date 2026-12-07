@@ -13,12 +13,12 @@ tests pass, and a short manual verification of the exit condition in `plan.md`.
 - [x] README stub: what this is, how to run it locally
 
 ## M1 — Career Library
-- [ ] JSON importer that never mutates the original file
-- [ ] Canonical `career_facts` schema + migration
-- [ ] Mapping preview screen: show source path → canonical field, flag unresolved
-- [ ] Verified-status workflow: imported → needs_review → user_verified / rejected
-- [ ] Conflict handling: surface conflicting source values, never auto-resolve
-- [ ] Change log / rollback for any manual edit
+- [x] JSON importer that never mutates the original file
+- [x] Canonical `career_facts` schema + migration
+- [x] Mapping preview screen: show source path → canonical field, flag unresolved
+- [x] Verified-status workflow: imported → needs_review → user_verified / rejected
+- [x] Conflict handling: surface conflicting source values, never auto-resolve
+- [x] Change log / rollback for any manual edit
 
 ## M2 — Role Profiles
 - [ ] `profile_variants` schema (target_titles, emphasis, exclusions, version)

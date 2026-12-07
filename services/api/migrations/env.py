@@ -5,6 +5,7 @@ from sqlalchemy import engine_from_config, pool
 
 from app.core.config import settings
 from app.core.db import Base
+from app.models import AuditEvent, CareerFact  # noqa: F401
 
 config = context.config
 

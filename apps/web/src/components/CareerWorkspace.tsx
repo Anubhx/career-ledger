@@ -1,0 +1,837 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+
+import { HealthBadge } from "@/components/HealthBadge";
+import { MappingPreviewTable } from "@/components/MappingPreviewTable";
+import { VerifiedStatusChip } from "@/components/StatusChip";
+import {
+  type CareerFact,
+  type CommitMappingDecision,
+  type FactDetail,
+  type ImportPreviewResponse,
+  type VerifiedStatus,
+  commitImport,
+  fetchFactDetail,
+  fetchFacts,
+  previewImportFile,
+  resolveConflictGroup,
+  rollbackFact,
+  updateFact,
+} from "@/lib/api";
+
+const NAV_ITEMS = [
+  { label: "Career", href: "#career", active: true },
+  { label: "Profiles", href: "#profiles", active: false },
+  { label: "Jobs", href: "#jobs", active: false },
+  { label: "Apps", href: "#apps", active: false },
+];
+
+const STATUS_FILTERS: { value: VerifiedStatus | ""; label: string }[] = [
+  { value: "", label: "All statuses" },
+  { value: "user_verified", label: "User verified" },
+  { value: "needs_review", label: "Needs review" },
+  { value: "imported", label: "Imported" },
+  { value: "rejected", label: "Rejected" },
+  { value: "stale", label: "Stale" },
+];
+
+const CATEGORY_FILTERS = [
+  "",
+  "identity",
+  "summary",
+  "experience",
+  "education",
+  "skill",
+  "project",
+  "certification",
+];
+
+function formatDate(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  return date.toISOString().slice(0, 16).replace("T", " ");
+}
+
+export function CareerWorkspace() {
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const [facts, setFacts] = useState<CareerFact[]>([]);
+  const [counts, setCounts] = useState<Record<string, number>>({});
+  const [conflictCount, setConflictCount] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const [statusFilter, setStatusFilter] = useState<string>("");
+  const [categoryFilter, setCategoryFilter] = useState<string>("");
+  const [conflictsOnly, setConflictsOnly] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+
+  const [selectedFactId, setSelectedFactId] = useState<number | null>(null);
+  const [detail, setDetail] = useState<FactDetail | null>(null);
+  const [editValue, setEditValue] = useState("");
+  const [editReason, setEditReason] = useState("");
+  const [savingDetail, setSavingDetail] = useState(false);
+
+  const [preview, setPreview] = useState<ImportPreviewResponse | null>(null);
+  const [submittingImport, setSubmittingImport] = useState(false);
+
+  const loadFacts = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const data = await fetchFacts({
+        verified_status: statusFilter || undefined,
+        category: categoryFilter || undefined,
+        q: searchQuery || undefined,
+        conflicts_only: conflictsOnly,
+      });
+      setFacts(data.items);
+      setCounts(data.counts);
+      setConflictCount(data.conflict_count);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to load facts.");
+    } finally {
+      setLoading(false);
+    }
+  }, [statusFilter, categoryFilter, searchQuery, conflictsOnly]);
+
+  const loadDetail = useCallback(async (factId: number) => {
+    try {
+      const data = await fetchFactDetail(factId);
+      setDetail(data);
+      setEditValue(data.fact.value);
+      setEditReason("");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to load entry.");
+    }
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchFacts({
+      verified_status: statusFilter || undefined,
+      category: categoryFilter || undefined,
+      q: searchQuery || undefined,
+      conflicts_only: conflictsOnly,
+    })
+      .then((data) => {
+        if (!cancelled) {
+          setFacts(data.items);
+          setCounts(data.counts);
+          setConflictCount(data.conflict_count);
+          setError(null);
+        }
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) {
+          setError(
+            err instanceof Error ? err.message : "Failed to load facts."
+          );
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [statusFilter, categoryFilter, searchQuery, conflictsOnly]);
+
+  useEffect(() => {
+    if (selectedFactId === null) return;
+    let cancelled = false;
+    fetchFactDetail(selectedFactId)
+      .then((data) => {
+        if (!cancelled) {
+          setDetail(data);
+          setEditValue(data.fact.value);
+          setEditReason("");
+        }
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) {
+          setError(
+            err instanceof Error ? err.message : "Failed to load entry."
+          );
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedFactId]);
+
+  async function handleFileSelect(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setError(null);
+    setNotice(null);
+    try {
+      const res = await previewImportFile(file);
+      setPreview(res);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Failed to preview JSON file."
+      );
+    }
+  }
+
+  async function handleCommitImport(decisions: CommitMappingDecision[]) {
+    if (!preview) return;
+    setSubmittingImport(true);
+    setError(null);
+    try {
+      const result = await commitImport({
+        staged_file: preview.staged_file,
+        decisions,
+      });
+      setPreview(null);
+      setNotice(
+        `Committed ${result.created_count} entries (${result.conflict_count} conflicts flagged for review, ${result.skipped_count} skipped).`
+      );
+      await loadFacts();
+      if (result.created_facts.length > 0) {
+        setSelectedFactId(result.created_facts[0].id);
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to commit import.");
+    } finally {
+      setSubmittingImport(false);
+    }
+  }
+
+  async function handleStatusChange(nextStatus: VerifiedStatus) {
+    if (!detail) return;
+    setSavingDetail(true);
+    setError(null);
+    try {
+      await updateFact(detail.fact.id, {
+        verified_status: nextStatus,
+        reason: `Status set to ${nextStatus}`,
+      });
+      await Promise.all([loadFacts(), loadDetail(detail.fact.id)]);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to update status.");
+    } finally {
+      setSavingDetail(false);
+    }
+  }
+
+  async function handleSaveEdit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!detail) return;
+    setSavingDetail(true);
+    setError(null);
+    try {
+      await updateFact(detail.fact.id, {
+        value: editValue,
+        reason: editReason.trim() || "Manual edit",
+      });
+      await Promise.all([loadFacts(), loadDetail(detail.fact.id)]);
+      setNotice("Saved edit to audit log.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to save edit.");
+    } finally {
+      setSavingDetail(false);
+    }
+  }
+
+  async function handleRollback(eventId: number) {
+    if (!detail) return;
+    setSavingDetail(true);
+    setError(null);
+    try {
+      await rollbackFact(detail.fact.id, eventId);
+      await Promise.all([loadFacts(), loadDetail(detail.fact.id)]);
+      setNotice("Rolled back entry to previous value.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to rollback.");
+    } finally {
+      setSavingDetail(false);
+    }
+  }
+
+  async function handleResolveConflict(keepFactId: number) {
+    if (!detail?.fact.conflict_group_id) return;
+    setSavingDetail(true);
+    setError(null);
+    try {
+      const rejectIds = detail.conflicts
+        .filter((c) => c.id !== keepFactId)
+        .map((c) => c.id);
+      await resolveConflictGroup(detail.fact.conflict_group_id, {
+        verified_fact_ids: [keepFactId],
+        rejected_fact_ids: rejectIds,
+        reason: "User selected authoritative source value",
+      });
+      await Promise.all([loadFacts(), loadDetail(keepFactId)]);
+      setSelectedFactId(keepFactId);
+      setNotice("Conflict resolved and recorded in audit log.");
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Failed to resolve conflict."
+      );
+    } finally {
+      setSavingDetail(false);
+    }
+  }
+
+  const totalCount = Object.values(counts).reduce((a, b) => a + b, 0);
+
+  return (
+    <div className="min-h-screen flex flex-col bg-[var(--paper)] text-[var(--ink)]">
+      {/* Top navigation bar */}
+      <header className="border-b border-[var(--line)] bg-[var(--surface)]">
+        <div className="mx-auto flex w-full max-w-[1440px] flex-wrap items-center justify-between gap-4 px-5 py-3">
+          <div className="flex items-center gap-8">
+            <span
+              className="text-[18px] font-semibold tracking-tight text-[var(--ink)]"
+              style={{ fontFamily: "var(--font-display)" }}
+            >
+              Career Ledger
+            </span>
+            <nav aria-label="Primary" className="flex items-center gap-1">
+              {NAV_ITEMS.map((item) => (
+                <a
+                  key={item.label}
+                  href={item.href}
+                  aria-current={item.active ? "page" : undefined}
+                  className={
+                    item.active
+                      ? "rounded px-3 py-1.5 text-[13px] font-medium bg-[var(--paper)] text-[var(--ink)] border border-[var(--line)]"
+                      : "rounded px-3 py-1.5 text-[13px] font-medium text-[var(--slate)] hover:text-[var(--ink)]"
+                  }
+                >
+                  {item.label}
+                </a>
+              ))}
+            </nav>
+          </div>
+          <HealthBadge />
+        </div>
+      </header>
+
+      {/* Three-zone workspace */}
+      <main className="mx-auto grid w-full max-w-[1440px] flex-1 grid-cols-1 lg:grid-cols-[220px_1fr_340px]">
+        {/* Left zone: Filters */}
+        <aside
+          aria-label="Filters"
+          className="border-b lg:border-b-0 lg:border-r border-[var(--line)] bg-[var(--paper)] p-5"
+        >
+          <h2
+            className="text-[15px] font-semibold text-[var(--ink)] mb-4"
+            style={{ fontFamily: "var(--font-display)" }}
+          >
+            Filters
+          </h2>
+
+          <div className="space-y-5 text-[13px]">
+            <div>
+              <label
+                htmlFor="fact-search"
+                className="block font-medium text-[var(--ink)] mb-1.5"
+              >
+                Search
+              </label>
+              <input
+                id="fact-search"
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Filter value or path"
+                className="w-full rounded border border-[var(--line)] bg-[var(--surface)] px-2.5 py-1.5 text-[13px] text-[var(--ink)]"
+              />
+            </div>
+
+            <div>
+              <p className="font-medium text-[var(--ink)] mb-1.5">
+                Verification status
+              </p>
+              <ul className="space-y-1">
+                {STATUS_FILTERS.map((sf) => {
+                  const count =
+                    sf.value === "" ? totalCount : (counts[sf.value] ?? 0);
+                  const active = statusFilter === sf.value && !conflictsOnly;
+                  return (
+                    <li key={sf.label}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setStatusFilter(sf.value);
+                          setConflictsOnly(false);
+                        }}
+                        className={
+                          active
+                            ? "w-full flex items-center justify-between rounded px-2 py-1 text-left font-medium bg-[var(--surface)] text-[var(--ink)] border border-[var(--line)]"
+                            : "w-full flex items-center justify-between rounded px-2 py-1 text-left text-[var(--slate)] hover:text-[var(--ink)]"
+                        }
+                      >
+                        <span>{sf.label}</span>
+                        <span>{count}</span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+
+            <div className="border-t border-[var(--line)] pt-3">
+              <button
+                type="button"
+                onClick={() => setConflictsOnly((prev) => !prev)}
+                className={
+                  conflictsOnly
+                    ? "w-full flex items-center justify-between rounded px-2 py-1.5 text-left font-medium bg-[var(--surface)] text-[var(--review)] border border-[var(--review)]"
+                    : "w-full flex items-center justify-between rounded px-2 py-1.5 text-left text-[var(--slate)] hover:text-[var(--ink)]"
+                }
+              >
+                <span>Conflicts only</span>
+                <span>{conflictCount}</span>
+              </button>
+            </div>
+
+            <div className="border-t border-[var(--line)] pt-3">
+              <label
+                htmlFor="category-filter"
+                className="block font-medium text-[var(--ink)] mb-1.5"
+              >
+                Category
+              </label>
+              <select
+                id="category-filter"
+                value={categoryFilter}
+                onChange={(e) => setCategoryFilter(e.target.value)}
+                className="w-full rounded border border-[var(--line)] bg-[var(--surface)] px-2.5 py-1.5 text-[13px] text-[var(--ink)]"
+              >
+                {CATEGORY_FILTERS.map((cat) => (
+                  <option key={cat || "all"} value={cat}>
+                    {cat ? cat : "All categories"}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+        </aside>
+
+        {/* Center zone: Mapping Preview or Career Facts Table */}
+        <section
+          aria-labelledby="ledger-heading"
+          className="border-b lg:border-b-0 lg:border-r border-[var(--line)] bg-[var(--surface)] p-5 min-w-0"
+        >
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".json,application/json"
+            onChange={handleFileSelect}
+            className="sr-only"
+            aria-label="Upload profile JSON"
+          />
+
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div>
+              <h1
+                id="ledger-heading"
+                className="text-[24px] leading-[1.25] font-semibold text-[var(--ink)]"
+                style={{ fontFamily: "var(--font-display)" }}
+              >
+                Career Facts
+              </h1>
+              <p className="text-[13px] text-[var(--slate)] mt-0.5 max-w-[70ch]">
+                Verified career entries with source provenance and audit
+                history.
+              </p>
+            </div>
+            {!preview ? (
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className="rounded bg-[var(--ledger)] px-3.5 py-2 text-[13px] font-medium text-[var(--ledger-ink)]"
+              >
+                Import profile JSON
+              </button>
+            ) : null}
+          </div>
+
+          {error ? (
+            <div
+              role="alert"
+              className="mb-4 border border-[var(--stale)] bg-[var(--paper)] px-3 py-2 text-[13px] text-[var(--stale)]"
+            >
+              {error}
+            </div>
+          ) : null}
+
+          {notice ? (
+            <div
+              role="status"
+              className="mb-4 border border-[var(--verified)] bg-[var(--paper)] px-3 py-2 text-[13px] text-[var(--verified)]"
+            >
+              {notice}
+            </div>
+          ) : null}
+
+          {preview ? (
+            <MappingPreviewTable
+              preview={preview}
+              submitting={submittingImport}
+              onCancel={() => setPreview(null)}
+              onCommit={handleCommitImport}
+            />
+          ) : (
+            <div className="overflow-x-auto border border-[var(--line)]">
+              <table className="w-full border-collapse text-left text-[13px]">
+                <thead>
+                  <tr className="border-b border-[var(--line)] bg-[var(--paper)] text-[var(--ink)]">
+                    <th scope="col" className="px-3 py-2 font-medium">
+                      Category
+                    </th>
+                    <th scope="col" className="px-3 py-2 font-medium">
+                      Claim
+                    </th>
+                    <th scope="col" className="px-3 py-2 font-medium">
+                      Source path
+                    </th>
+                    <th scope="col" className="px-3 py-2 font-medium">
+                      Status
+                    </th>
+                    <th
+                      scope="col"
+                      className="px-3 py-2 font-medium text-right"
+                    >
+                      Updated
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {loading ? (
+                    <tr>
+                      <td
+                        colSpan={5}
+                        className="px-4 py-6 text-[13px] text-[var(--slate)]"
+                      >
+                        Loading career facts...
+                      </td>
+                    </tr>
+                  ) : facts.length === 0 ? (
+                    <tr className="bg-[var(--surface)]">
+                      <td
+                        colSpan={5}
+                        className="px-4 py-8 text-left text-[13px] text-[var(--slate)]"
+                      >
+                        <p className="font-medium text-[var(--ink)] mb-1">
+                          No career facts match the current filter
+                        </p>
+                        <p className="max-w-[65ch]">
+                          Import a JSON profile to stage fields in the mapping
+                          preview, or clear your active filters.
+                        </p>
+                      </td>
+                    </tr>
+                  ) : (
+                    facts.map((fact, idx) => {
+                      const selected = fact.id === selectedFactId;
+                      const isZebra = idx % 2 === 1;
+                      const jsonFragment =
+                        fact.source_path.split("#")[1] ?? fact.source_path;
+                      return (
+                        <tr
+                          key={fact.id}
+                          onClick={() => setSelectedFactId(fact.id)}
+                          tabIndex={0}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter" || e.key === " ") {
+                              e.preventDefault();
+                              setSelectedFactId(fact.id);
+                            }
+                          }}
+                          className={
+                            selected
+                              ? "cursor-pointer border-b border-[var(--line)] bg-[var(--paper)] ring-1 ring-inset ring-[var(--ledger)]"
+                              : isZebra
+                                ? "cursor-pointer border-b border-[var(--line)] bg-[var(--paper)] hover:bg-[var(--line)]/25"
+                                : "cursor-pointer border-b border-[var(--line)] bg-[var(--surface)] hover:bg-[var(--line)]/25"
+                          }
+                        >
+                          <td className="px-3 py-2 align-top font-medium text-[var(--ink)] whitespace-nowrap">
+                            <div>{fact.category}</div>
+                            <div
+                              className="text-[12px] font-normal text-[var(--slate)]"
+                              style={{ fontFamily: "var(--font-mono)" }}
+                            >
+                              {fact.canonical_key}
+                            </div>
+                          </td>
+                          <td className="px-3 py-2 align-top text-[var(--ink)] max-w-[280px] break-words">
+                            {fact.value}
+                            {fact.conflict_group_id ? (
+                              <span className="ml-2 inline-flex items-center gap-1 text-[12px] font-medium text-[var(--review)]">
+                                (Conflict)
+                              </span>
+                            ) : null}
+                          </td>
+                          <td
+                            className="px-3 py-2 align-top text-[12px] text-[var(--slate)] max-w-[180px] break-all"
+                            style={{ fontFamily: "var(--font-mono)" }}
+                          >
+                            {jsonFragment}
+                          </td>
+                          <td className="px-3 py-2 align-top whitespace-nowrap">
+                            <VerifiedStatusChip status={fact.verified_status} />
+                          </td>
+                          <td
+                            className="px-3 py-2 align-top text-right text-[12px] text-[var(--slate)] whitespace-nowrap"
+                            style={{ fontFamily: "var(--font-mono)" }}
+                          >
+                            {formatDate(fact.updated_at)}
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+
+        {/* Right zone: Entry detail, conflicts, verification, audit rollback */}
+        <aside
+          aria-label="Entry details"
+          className="bg-[var(--paper)] p-5 flex flex-col gap-5"
+        >
+          <div>
+            <h2
+              className="text-[15px] font-semibold text-[var(--ink)] mb-3"
+              style={{ fontFamily: "var(--font-display)" }}
+            >
+              Entry Detail
+            </h2>
+
+            {!detail ? (
+              <p className="text-[13px] text-[var(--slate)]">
+                Select a row in the table to inspect provenance, resolve
+                conflicts, change verification status, or roll back edits.
+              </p>
+            ) : (
+              <div className="space-y-4 text-[13px]">
+                <dl className="space-y-2.5 border-b border-[var(--line)] pb-3">
+                  <div>
+                    <dt className="text-[var(--slate)]">Status</dt>
+                    <dd className="mt-0.5">
+                      <VerifiedStatusChip
+                        status={detail.fact.verified_status}
+                      />
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-[var(--slate)]">Canonical key</dt>
+                    <dd
+                      className="mt-0.5 text-[12px] text-[var(--ink)]"
+                      style={{ fontFamily: "var(--font-mono)" }}
+                    >
+                      {detail.fact.canonical_key}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-[var(--slate)]">Source path</dt>
+                    <dd
+                      className="mt-0.5 text-[12px] text-[var(--slate)] break-all"
+                      style={{ fontFamily: "var(--font-mono)" }}
+                    >
+                      {detail.fact.source_path}
+                    </dd>
+                  </div>
+                </dl>
+
+                {/* Conflict Resolution */}
+                {detail.conflicts.length > 1 ? (
+                  <div className="border border-[var(--review)] bg-[var(--surface)] p-3 space-y-2.5">
+                    <p className="font-medium text-[var(--review)]">
+                      Conflicting source values detected
+                    </p>
+                    <p className="text-[12px] text-[var(--slate)]">
+                      Both values are preserved. Choose which source value to
+                      verify; the other will be marked rejected.
+                    </p>
+                    <ul className="space-y-2">
+                      {detail.conflicts.map((conflict) => (
+                        <li
+                          key={conflict.id}
+                          className="border border-[var(--line)] p-2 space-y-1.5"
+                        >
+                          <div className="font-medium text-[var(--ink)]">
+                            {conflict.value}
+                          </div>
+                          <div
+                            className="text-[11px] text-[var(--slate)] break-all"
+                            style={{ fontFamily: "var(--font-mono)" }}
+                          >
+                            {conflict.source_path}
+                          </div>
+                          <button
+                            type="button"
+                            disabled={savingDetail}
+                            onClick={() => handleResolveConflict(conflict.id)}
+                            className="rounded border border-[var(--ledger)] px-2.5 py-1 text-[12px] font-medium text-[var(--ledger)] hover:bg-[var(--paper)]"
+                          >
+                            Verify this value
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : null}
+
+                {/* Verification workflow */}
+                <div className="space-y-2 border-b border-[var(--line)] pb-3">
+                  <p className="font-medium text-[var(--ink)]">
+                    Verification workflow
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    <button
+                      type="button"
+                      disabled={savingDetail}
+                      onClick={() => handleStatusChange("user_verified")}
+                      className="rounded border border-[var(--verified)] bg-[var(--surface)] px-2.5 py-1 text-[12px] font-medium text-[var(--verified)]"
+                    >
+                      Verify
+                    </button>
+                    <button
+                      type="button"
+                      disabled={savingDetail}
+                      onClick={() => handleStatusChange("needs_review")}
+                      className="rounded border border-[var(--review)] bg-[var(--surface)] px-2.5 py-1 text-[12px] font-medium text-[var(--review)]"
+                    >
+                      Needs review
+                    </button>
+                    <button
+                      type="button"
+                      disabled={savingDetail}
+                      onClick={() => handleStatusChange("stale")}
+                      className="rounded border border-[var(--line)] bg-[var(--surface)] px-2.5 py-1 text-[12px] font-medium text-[var(--slate)]"
+                    >
+                      Mark stale
+                    </button>
+                    <button
+                      type="button"
+                      disabled={savingDetail}
+                      onClick={() => handleStatusChange("rejected")}
+                      className="rounded border border-[var(--stale)] bg-[var(--surface)] px-2.5 py-1 text-[12px] font-medium text-[var(--stale)]"
+                    >
+                      Reject
+                    </button>
+                  </div>
+                </div>
+
+                {/* Manual Edit */}
+                <form
+                  onSubmit={handleSaveEdit}
+                  className="space-y-2 border-b border-[var(--line)] pb-3"
+                >
+                  <label
+                    htmlFor="edit-fact-value"
+                    className="block font-medium text-[var(--ink)]"
+                  >
+                    Edit value
+                  </label>
+                  <textarea
+                    id="edit-fact-value"
+                    rows={3}
+                    value={editValue}
+                    onChange={(e) => setEditValue(e.target.value)}
+                    className="w-full rounded border border-[var(--line)] bg-[var(--surface)] p-2 text-[13px] text-[var(--ink)]"
+                  />
+                  <label
+                    htmlFor="edit-fact-reason"
+                    className="block text-[12px] text-[var(--slate)]"
+                  >
+                    Change reason
+                  </label>
+                  <input
+                    id="edit-fact-reason"
+                    type="text"
+                    value={editReason}
+                    onChange={(e) => setEditReason(e.target.value)}
+                    placeholder="Optional audit note"
+                    className="w-full rounded border border-[var(--line)] bg-[var(--surface)] px-2.5 py-1 text-[13px] text-[var(--ink)]"
+                  />
+                  <button
+                    type="submit"
+                    disabled={savingDetail}
+                    className="rounded border border-[var(--line)] bg-[var(--surface)] px-3 py-1.5 text-[12px] font-medium text-[var(--ink)] hover:border-[var(--ledger)]"
+                  >
+                    Save edit
+                  </button>
+                </form>
+
+                {/* Audit Log & Rollback */}
+                <div className="space-y-2">
+                  <p className="font-medium text-[var(--ink)]">Change log</p>
+                  <ul className="space-y-2">
+                    {detail.audit_events.map((ev) => {
+                      let hasBefore = false;
+                      try {
+                        const parsed = JSON.parse(ev.metadata_json) as {
+                          before?: unknown;
+                        };
+                        hasBefore = Boolean(parsed.before);
+                      } catch {
+                        hasBefore = false;
+                      }
+                      return (
+                        <li
+                          key={ev.id}
+                          className="border border-[var(--line)] bg-[var(--surface)] p-2 space-y-1"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-medium text-[var(--ink)]">
+                              {ev.action}
+                            </span>
+                            <span
+                              className="text-[11px] text-[var(--slate)]"
+                              style={{ fontFamily: "var(--font-mono)" }}
+                            >
+                              {formatDate(ev.timestamp)}
+                            </span>
+                          </div>
+                          <div className="text-[12px] text-[var(--slate)]">
+                            actor: {ev.actor}
+                          </div>
+                          {hasBefore ? (
+                            <button
+                              type="button"
+                              disabled={savingDetail}
+                              onClick={() => handleRollback(ev.id)}
+                              className="mt-1 rounded border border-[var(--line)] px-2 py-0.5 text-[12px] font-medium text-[var(--ledger)] hover:border-[var(--ledger)]"
+                            >
+                              Rollback to before
+                            </button>
+                          ) : null}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              </div>
+            )}
+          </div>
+        </aside>
+      </main>
+
+      {/* Bottom status bar */}
+      <footer className="border-t border-[var(--line)] bg-[var(--surface)]">
+        <div className="mx-auto flex w-full max-w-[1440px] flex-wrap items-center justify-between gap-4 px-5 py-2.5 text-[12px] text-[var(--slate)]">
+          <span style={{ fontFamily: "var(--font-mono)" }}>
+            milestone: m1-career-library · facts: {totalCount} · conflicts:{" "}
+            {conflictCount}
+          </span>
+          <span>Human approval required for all external submissions</span>
+        </div>
+      </footer>
+    </div>
+  );
+}
