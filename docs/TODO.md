@@ -58,13 +58,13 @@ tests pass, and a short manual verification of the exit condition in `plan.md`.
 - [x] Work-authorization/legal/demographic questions: always ask, never guess
 
 ## M7 — Browser Worker
-- [ ] Dedicated persistent Chromium profile (never the daily Chrome profile)
-- [ ] Page inspection + form classification before any fill attempt
-- [ ] Field-handling policy table implemented (known field / resume upload / screening
+- [x] Dedicated persistent Chromium profile (never the daily Chrome profile)
+- [x] Page inspection + form classification before any fill attempt
+- [x] Field-handling policy table implemented (known field / resume upload / screening
       question / salary / legal declaration / demographic / CAPTCHA-MFA / submit)
-- [ ] Local mock-form fixtures for basic fields, uploads, dropdowns, validation errors
-- [ ] Hard stop + manual handoff on CAPTCHA, MFA, or any unsupported site
-- [ ] No final submit without a separate, explicit approval step
+- [x] Local mock-form fixtures for basic fields, uploads, dropdowns, validation errors
+- [x] Hard stop + manual handoff on CAPTCHA, MFA, or any unsupported site
+- [x] No final submit without a separate, explicit approval step
 
 ## M8 — Persistence
 - [ ] launchd LaunchAgent for the worker (RunAtLoad, KeepAlive)

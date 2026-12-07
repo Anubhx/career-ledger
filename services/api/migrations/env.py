@@ -9,6 +9,7 @@ from app.models import (  # noqa: F401
     Application,
     ApplicationAnswer,
     AuditEvent,
+    AutomationRun,
     CareerFact,
     Job,
     JobMatch,

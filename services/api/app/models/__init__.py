@@ -1,4 +1,5 @@
 from app.models.application import Application, ApplicationAnswer
+from app.models.automation import AutomationRun
 from app.models.career import AuditEvent, CareerFact, VerifiedStatus
 from app.models.job import Job, JobStatus
 from app.models.match import JobMatch
@@ -9,6 +10,7 @@ __all__ = [
     "Application",
     "ApplicationAnswer",
     "AuditEvent",
+    "AutomationRun",
     "CareerFact",
     "Job",
     "JobMatch",
