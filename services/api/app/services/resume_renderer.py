@@ -48,7 +48,8 @@ def _build_latex_source(plan: StructuredResumePlan) -> str:
     lines: list[str] = [
         r"\documentclass{resume}",
         r"\usepackage[left=0.38in,top=0.18in,right=0.38in,bottom=0.18in]{geometry}",
-        r"\usepackage[none]{hyphenat}",
+        r"\hyphenpenalty=10000",
+        r"\exhyphenpenalty=10000",
         r"\sloppy",
         r"\def\namesize{\Large}",
         r"\def\nameskip{\smallskip}",
@@ -131,7 +132,7 @@ def _build_latex_source(plan: StructuredResumePlan) -> str:
             if proj.bullets:
                 lines.append(r"\begin{itemize}")
                 lines.append(r"\itemsep -2.5pt {}")
-                for b in proj.bullets:
+                for b in proj.bullets[:2]:
                     lines.append(f"\\item {_tex_esc(b.text)}")
                 lines.append(r"\end{itemize}")
             elif proj.description:

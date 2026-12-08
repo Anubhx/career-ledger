@@ -204,7 +204,7 @@ def build_resume_plan(
     )
     project_sections = [proj for _, proj in selected_projects]
 
-    # 6. Education grouped by index
+    # 6. Education grouped by index (keep primary degree first, max 1 if >1 for 1-page fit)
     edu_groups: dict[str, list[CareerFact]] = defaultdict(list)
     for f in facts_out:
         if f.category == "education":
@@ -230,17 +230,35 @@ def build_resume_plan(
                 source_paths=[gf.source_path for gf in grp_facts],
             )
         )
+    education_sections = education_sections[:1]
 
-    # 7. Certifications
-    cert_facts = [facts_by_id[f.id] for f in facts_out if f.category == "certification"]
-    certifications = [
-        ResumeClaimItem(
-            text=cf.value,
-            source_fact_ids=[cf.id],
-            source_paths=[cf.source_path],
+    # 7. Certifications grouped by index (1 line per certification, max 2)
+    cert_groups: dict[str, list[CareerFact]] = defaultdict(list)
+    for f in facts_out:
+        if f.category == "certification":
+            m = re.match(r"^(certification\[\d+\])\.", f.canonical_key)
+            grp = m.group(1) if m else f"certification[{f.id}]"
+            cert_groups[grp].append(facts_by_id[f.id])
+
+    certifications: list[ResumeClaimItem] = []
+    for grp_key in sorted(cert_groups.keys())[:2]:
+        grp_facts = cert_groups[grp_key]
+        by_suffix = {gf.canonical_key.split(".", 1)[-1]: gf for gf in grp_facts}
+        c_name = by_suffix["name"].value if "name" in by_suffix else grp_facts[0].value
+        c_issuer = by_suffix["issuer"].value if "issuer" in by_suffix else ""
+        c_date = by_suffix["date"].value if "date" in by_suffix else ""
+        label = c_name
+        if c_issuer:
+            label += f" ({c_issuer})"
+        if c_date:
+            label += f" — {c_date}"
+        certifications.append(
+            ResumeClaimItem(
+                text=label,
+                source_fact_ids=[gf.id for gf in grp_facts],
+                source_paths=[gf.source_path for gf in grp_facts],
+            )
         )
-        for cf in cert_facts
-    ]
 
     plan = StructuredResumePlan(
         header=header,
