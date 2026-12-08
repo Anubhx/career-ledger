@@ -92,10 +92,25 @@ def _build_latex_source(plan: StructuredResumePlan) -> str:
                 r"\vspace{-0.8em}",
                 r"\begin{rSection}{SKILLS}",
                 r"\vspace{-0.5em}",
-                ", ".join(_tex_esc(s.text) for s in plan.skills),
-                r"\end{rSection}",
             ]
         )
+        grouped: dict[str, list[str]] = {}
+        for s in plan.skills:
+            lbl = (s.group or "Core Skills").replace("_", " ").title()
+            lbl = (
+                lbl.replace("Product Uiux", "Product & UI/UX")
+                .replace("Software Engineering", "Software Engineering")
+                .replace("Agentic Ai", "Agentic AI & ML")
+            )
+            grouped.setdefault(lbl, []).append(_tex_esc(s.text))
+        if len(grouped) > 1 or "Core Skills" not in grouped:
+            skill_lines = [
+                f"\\textbf{{{_tex_esc(lbl)}:}} {', '.join(items)}" for lbl, items in grouped.items()
+            ]
+            lines.append("\\\\\n".join(skill_lines))
+        else:
+            lines.append(", ".join(_tex_esc(s.text) for s in plan.skills))
+        lines.append(r"\end{rSection}")
 
     if plan.experience:
         lines.extend(
@@ -128,7 +143,18 @@ def _build_latex_source(plan: StructuredResumePlan) -> str:
             ]
         )
         for proj in plan.projects:
-            lines.append(f"\\textbf{{{_tex_esc(proj.name)}}}\\\\")
+            link_tex = ""
+            if proj.url:
+                low_url = proj.url.lower()
+                link_label = (
+                    "Behance Case Study"
+                    if "behance.net" in low_url
+                    else ("GitHub" if "github.com" in low_url else "Live Link")
+                )
+                link_tex = f" \\hfill \\href{{{_tex_esc(proj.url)}}}{{{link_label}}}"
+            lines.append(f"\\textbf{{{_tex_esc(proj.name)}}}{link_tex}\\\\")
+            if proj.keywords:
+                lines.append(f"\\textit{{{', '.join(_tex_esc(k) for k in proj.keywords)}}}\\\\")
             if proj.bullets:
                 lines.append(r"\begin{itemize}")
                 lines.append(r"\itemsep -2.5pt {}")

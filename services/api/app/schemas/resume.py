@@ -15,6 +15,7 @@ class ParsedJobDescription(BaseModel):
 
 class ResumeClaimItem(BaseModel):
     text: str
+    group: str | None = None
     source_fact_ids: list[int] = Field(default_factory=list)
     source_paths: list[str] = Field(default_factory=list)
 
@@ -33,6 +34,8 @@ class ExperienceSection(BaseModel):
 class ProjectSection(BaseModel):
     name: str
     description: str | None = None
+    url: str | None = None
+    keywords: list[str] = Field(default_factory=list)
     bullets: list[ResumeClaimItem] = Field(default_factory=list)
     source_fact_ids: list[int] = Field(default_factory=list)
     source_paths: list[str] = Field(default_factory=list)

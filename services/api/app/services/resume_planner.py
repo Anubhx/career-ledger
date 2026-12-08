@@ -103,14 +103,18 @@ def build_resume_plan(
         reverse=True,
     )
     selected_skills = skill_facts[:max_skills] if max_skills is not None else skill_facts
-    skills = [
-        ResumeClaimItem(
-            text=sf.value,
-            source_fact_ids=[sf.id],
-            source_paths=[sf.source_path],
+    skills = []
+    for sf in selected_skills:
+        m_grp = re.match(r"^skill\.([a-z0-9_]+)\[\d+\]\.", sf.canonical_key, re.I)
+        grp_label = m_grp.group(1) if m_grp else None
+        skills.append(
+            ResumeClaimItem(
+                text=sf.value,
+                group=grp_label,
+                source_fact_ids=[sf.id],
+                source_paths=[sf.source_path],
+            )
         )
-        for sf in selected_skills
-    ]
 
     # 4. Experience grouped by index (experience[0], experience[1], ...)
     exp_groups: dict[str, list[CareerFact]] = defaultdict(list)
@@ -168,6 +172,7 @@ def build_resume_plan(
         grp_facts = proj_groups[grp_key]
         by_suffix = {}
         bullets = []
+        keywords: list[str] = []
         for gf in grp_facts:
             suffix = gf.canonical_key.split(".", 1)[-1]
             if suffix.startswith("highlight"):
@@ -178,6 +183,8 @@ def build_resume_plan(
                         source_paths=[gf.source_path],
                     )
                 )
+            elif suffix.startswith("keyword"):
+                keywords.append(gf.value)
             else:
                 by_suffix[suffix] = gf
         proj_name = by_suffix["name"].value if "name" in by_suffix else ""
@@ -192,6 +199,8 @@ def build_resume_plan(
                     description=by_suffix["description"].value
                     if "description" in by_suffix
                     else None,
+                    url=by_suffix["url"].value if "url" in by_suffix else None,
+                    keywords=keywords[:6],
                     bullets=bullets[:2],
                     source_fact_ids=[gf.id for gf in grp_facts],
                     source_paths=[gf.source_path for gf in grp_facts],
