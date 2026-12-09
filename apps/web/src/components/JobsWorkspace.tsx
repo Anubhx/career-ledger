@@ -60,6 +60,21 @@ const NEXT_STEPS: Record<string, string[]> = {
   INTERVIEW: ["REJECTED", "WITHDRAWN", "OFFER"],
 };
 
+const ACTION_LABELS: Record<string, string> = {
+  PARSED: "Mark parsed",
+  SCORED: "Mark scored",
+  SAVED: "Save job",
+  DISMISSED: "Dismiss",
+  PREPARING: "Start prep",
+  READY_FOR_REVIEW: "Mark ready for review",
+  USER_SUBMITTED: "Mark submitted",
+  APPLIED: "Mark applied",
+  INTERVIEW: "Move to interview",
+  REJECTED: "Mark rejected",
+  WITHDRAWN: "Withdraw",
+  OFFER: "Record offer",
+};
+
 export function JobsWorkspace() {
   const [jobs, setJobs] = useState<JobRecord[]>([]);
   const [adapters, setAdapters] = useState<AdapterInfo[]>([]);
@@ -616,7 +631,7 @@ export function JobsWorkspace() {
                       onClick={() => handleTransition(next)}
                       className="rounded border border-[var(--ledger)] bg-[var(--surface)] px-2.5 py-1 text-[12px] font-medium text-[var(--ledger)]"
                     >
-                      {next}
+                      {ACTION_LABELS[next] ?? next}
                     </button>
                   ))}
                   <button

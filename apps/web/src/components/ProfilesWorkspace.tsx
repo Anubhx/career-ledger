@@ -219,10 +219,17 @@ export function ProfilesWorkspace() {
         }
       }
     }
+    const formatGroup = (raw: string) =>
+      raw
+        .replace("product_uiux", "Product & UI/UX")
+        .replace("software_engineering", "Software Eng.")
+        .replace("agentic_ai", "Agentic AI")
+        .replace(/_/g, " ");
+
     for (const [g, ids] of skillBuckets.entries()) {
       groups.push({
         key: `skill:${g}`,
-        label: `Skills · ${g.replace(/_/g, " ")}`,
+        label: `Skills: ${formatGroup(g)}`,
         factIds: ids,
       });
     }
@@ -253,7 +260,7 @@ export function ProfilesWorkspace() {
     for (const [roleCat, ids] of projectBuckets.entries()) {
       groups.push({
         key: `project:${roleCat}`,
-        label: `Projects · ${roleCat.replace(/_/g, " ")}`,
+        label: `Projects: ${formatGroup(roleCat)}`,
         factIds: ids,
       });
     }
