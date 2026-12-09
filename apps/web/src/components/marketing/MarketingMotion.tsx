@@ -52,6 +52,87 @@ export function SmoothScroll() {
   return null;
 }
 
+export function AmbientForestGlow() {
+  return (
+    <>
+      {/* Lightweight static radial glow on mobile for fast LCP */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 sm:hidden"
+        style={{
+          background:
+            "radial-gradient(circle at 30% 10%, rgba(98,129,65,0.36), transparent 55%), radial-gradient(circle at 80% 25%, rgba(139,174,102,0.22), transparent 50%)",
+        }}
+      />
+      <LazyMotion features={loadFeatures}>
+        <MotionConfig reducedMotion="user">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none hidden sm:block absolute inset-0 overflow-hidden"
+          >
+            <m.div
+              animate={{
+                scale: [1, 1.08, 1],
+                opacity: [0.3, 0.45, 0.3],
+              }}
+              transition={{
+                duration: 9,
+                repeat: Infinity,
+                ease: "easeInOut",
+              }}
+              className="absolute -top-40 left-1/5 h-[480px] w-[480px] rounded-full blur-[120px]"
+              style={{ backgroundColor: "#628141" }}
+            />
+            <m.div
+              animate={{
+                scale: [1, 1.12, 1],
+                opacity: [0.18, 0.3, 0.18],
+              }}
+              transition={{
+                duration: 11,
+                repeat: Infinity,
+                ease: "easeInOut",
+                delay: 1.5,
+              }}
+              className="absolute top-10 right-1/6 h-[360px] w-[360px] rounded-full blur-[110px]"
+              style={{ backgroundColor: "#8BAE66" }}
+            />
+          </div>
+        </MotionConfig>
+      </LazyMotion>
+    </>
+  );
+}
+
+export function HeroTextMotion({
+  children,
+  delay = 0,
+  className = "",
+}: {
+  children: ReactNode;
+  delay?: number;
+  className?: string;
+}) {
+  return (
+    <LazyMotion features={loadFeatures}>
+      <MotionConfig reducedMotion="user">
+        <m.div
+          className={className}
+          initial={{ y: 12 }}
+          animate={{ y: 0 }}
+          transition={{
+            duration: 0.5,
+            delay,
+            ease: [0.22, 1, 0.36, 1],
+          }}
+        >
+          {children}
+        </m.div>
+      </MotionConfig>
+    </LazyMotion>
+  );
+}
+
 export function HeroParallaxFrame({ children }: { children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({
@@ -59,14 +140,15 @@ export function HeroParallaxFrame({ children }: { children: ReactNode }) {
     offset: ["start start", "end start"],
   });
 
-  const y = useTransform(scrollYProgress, [0, 1], [0, 36]);
-  const rotateX = useTransform(scrollYProgress, [0, 1], [6, 0]);
+  const y = useTransform(scrollYProgress, [0, 1], [0, 44]);
+  const rotateX = useTransform(scrollYProgress, [0, 1], [5, 0]);
+  const scale = useTransform(scrollYProgress, [0, 1], [1, 0.98]);
 
   return (
     <LazyMotion features={loadFeatures}>
       <MotionConfig reducedMotion="user">
-        <div ref={ref} style={{ perspective: "1200px" }}>
-          <m.div style={{ y, rotateX }}>{children}</m.div>
+        <div ref={ref} style={{ perspective: "1400px" }}>
+          <m.div style={{ y, rotateX, scale }}>{children}</m.div>
         </div>
       </MotionConfig>
     </LazyMotion>
@@ -76,19 +158,25 @@ export function HeroParallaxFrame({ children }: { children: ReactNode }) {
 export function RevealBlock({
   children,
   className = "",
+  delay = 0,
 }: {
   children: ReactNode;
   className?: string;
+  delay?: number;
 }) {
   return (
     <LazyMotion features={loadFeatures}>
       <MotionConfig reducedMotion="user">
         <m.div
           className={className}
-          initial={{ opacity: 0, y: 18 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.2 }}
-          transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+          initial={{ opacity: 0, y: 24, scale: 0.985 }}
+          whileInView={{ opacity: 1, y: 0, scale: 1 }}
+          viewport={{ once: true, amount: 0.18 }}
+          transition={{
+            duration: 0.5,
+            delay,
+            ease: [0.22, 1, 0.36, 1],
+          }}
         >
           {children}
         </m.div>

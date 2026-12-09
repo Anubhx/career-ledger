@@ -11,9 +11,11 @@ import {
 
 import {
   HeroParallaxFrame,
+  HeroTextMotion,
   RevealBlock,
   SmoothScroll,
 } from "@/components/marketing/MarketingMotion";
+import { LiquidButton } from "@/components/ui/liquid-glass-button";
 
 const TRUST_PILLARS = [
   {
@@ -106,21 +108,21 @@ const FEATURE_SECTIONS = [
 
 export default function WelcomeMarketingPage() {
   return (
-    <div className="min-h-screen flex flex-col bg-[var(--paper)] text-[var(--ink)]">
+    <div className="min-h-screen flex flex-col bg-[#000000] text-[#EBD5AB]">
       {/* 1. Sticky glass header */}
-      <header className="sticky top-0 z-40 border-b border-[var(--line)] bg-[var(--surface)]/80 backdrop-blur-md">
+      <header className="sticky top-0 z-40 border-b border-[#628141]/40 bg-[#000000]/80 backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 sm:px-6 py-3">
           <Link
             href="/welcome"
-            className="flex items-center gap-2.5 text-[var(--ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ledger)]"
+            className="flex items-center gap-2.5 text-[#EBD5AB] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8BAE66]"
           >
             <FileCheck2
               aria-hidden="true"
-              className="h-5 w-5 text-[var(--ledger)] shrink-0"
+              className="h-5 w-5 text-[#8BAE66] shrink-0"
             />
             <span
-              className="text-[17px] font-semibold tracking-tight"
-              style={{ fontFamily: "var(--font-display)" }}
+              className="text-[19px] font-medium tracking-tight"
+              style={{ fontFamily: "var(--font-newsreader), serif" }}
             >
               Career Ledger
             </span>
@@ -128,115 +130,137 @@ export default function WelcomeMarketingPage() {
 
           <nav
             aria-label="Marketing navigation"
-            className="hidden md:flex items-center gap-6 text-[14px] font-medium text-[var(--slate)]"
+            className="hidden md:flex items-center gap-6 text-[14px] font-medium text-[#EBD5AB]/75"
           >
             <a
               href="#trust"
-              className="hover:text-[var(--ink)] transition-colors"
+              className="hover:text-[#EBD5AB] transition-colors"
             >
               Trust
             </a>
             <a
               href="#features"
-              className="hover:text-[var(--ink)] transition-colors"
+              className="hover:text-[#EBD5AB] transition-colors"
             >
               Features
             </a>
             <a
               href="#resume-studio"
-              className="hover:text-[var(--ink)] transition-colors"
+              className="hover:text-[#EBD5AB] transition-colors"
             >
               Resume Studio
             </a>
             <a
               href="#application-desk"
-              className="hover:text-[var(--ink)] transition-colors"
+              className="hover:text-[#EBD5AB] transition-colors"
             >
               Approval Gate
             </a>
           </nav>
 
-          <Link
-            href="/"
-            className="inline-flex items-center gap-1.5 min-h-[44px] rounded border border-[var(--ledger)] bg-[var(--ledger)] px-4 py-2 text-[14px] font-medium text-[var(--ledger-ink)] shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ledger)]"
+          <LiquidButton
+            asChild
+            size="lg"
+            className="min-h-[44px] rounded-full border border-[#8BAE66]/65 bg-[#628141]/40 px-5 text-[14px] font-medium text-[#EBD5AB] hover:border-[#EBD5AB]/80 hover:bg-[#628141]/65"
           >
-            <span>Open workspace</span>
-            <ArrowRight aria-hidden="true" className="h-4 w-4" />
-          </Link>
+            <Link href="/">
+              <span className="relative z-10 inline-flex items-center gap-2">
+                <span>Open workspace</span>
+                <ArrowRight aria-hidden="true" className="h-4 w-4" />
+              </span>
+            </Link>
+          </LiquidButton>
         </div>
       </header>
 
       <main className="flex-1">
-        {/* 2. Hero with dotted matrix + ledger/highlight gradient-mesh & parallax mockup */}
+        {/* 2. Black hero with big macOS-framed looping GIF mockup */}
         <section
           aria-labelledby="hero-heading"
-          className="relative overflow-hidden bg-[var(--ink)] text-[var(--paper)] border-b border-[var(--line)]"
+          className="relative overflow-hidden bg-[#000000] text-[#EBD5AB] border-b border-[#628141]/35"
         >
-          {/* Subtle dotted matrix + restrained ledger/highlight mesh (no rainbow) */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 opacity-25"
-            style={{
-              backgroundImage:
-                "radial-gradient(rgba(241, 240, 235, 0.28) 1px, transparent 1px)",
-              backgroundSize: "22px 22px",
-            }}
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -top-32 left-1/4 h-[420px] w-[420px] rounded-full blur-3xl opacity-35"
-            style={{ backgroundColor: "var(--ledger)" }}
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute top-12 right-1/5 h-[320px] w-[320px] rounded-full blur-3xl opacity-20"
-            style={{ backgroundColor: "var(--highlight)" }}
-          />
-
           <div className="relative mx-auto max-w-6xl px-4 sm:px-6 pt-14 pb-16 sm:pt-20 sm:pb-24">
             <div className="max-w-3xl">
-              <h1
-                id="hero-heading"
-                className="text-[32px] sm:text-[48px] leading-[1.1] font-semibold tracking-tight text-[var(--paper)]"
-                style={{ fontFamily: "var(--font-display)" }}
+              <p
+                className="text-[13px] tracking-wide text-[#8BAE66] mb-4"
+                style={{ fontFamily: "var(--font-geist-mono), monospace" }}
               >
-                Career operations built on verified evidence, not guesswork.
-              </h1>
-              <p className="mt-4 text-[16px] sm:text-[18px] leading-[1.55] text-[#C8CBC4] max-w-[60ch]">
-                A local-first workspace that tracks your career facts with
-                source provenance, validates every tailored resume claim
-                deterministically, and keeps human approval on every submit.
+                LOCAL-FIRST CAREER OPERATIONS
               </p>
 
-              <div className="mt-7 flex flex-wrap items-center gap-4">
-                <Link
-                  href="/"
-                  className="inline-flex items-center gap-2 min-h-[44px] rounded border border-[var(--paper)]/20 bg-[var(--ledger)] px-5 py-2.5 text-[15px] font-medium text-[var(--ledger-ink)] shadow-sm transition-all hover:-translate-y-0.5 hover:border-[var(--paper)]/50 hover:shadow-[0_0_0_1px_rgba(241,240,235,0.35),0_10px_28px_rgba(0,0,0,0.35)] active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--paper)]"
+              <h1
+                id="hero-heading"
+                className="text-[38px] sm:text-[58px] leading-[1.06] font-normal tracking-tight text-[#EBD5AB]"
+                style={{ fontFamily: "var(--font-newsreader), serif" }}
+              >
+                Career operations built on{" "}
+                <span className="italic text-[#8BAE66]">
+                  verified evidence
+                </span>
+                , not guesswork.
+              </h1>
+
+              <HeroTextMotion delay={0.08}>
+                <p
+                  className="mt-5 text-[18px] sm:text-[22px] leading-[1.45] italic text-[#EBD5AB]/85 max-w-[54ch]"
+                  style={{ fontFamily: "var(--font-newsreader), serif" }}
                 >
-                  <span>See it in action</span>
-                  <ArrowRight aria-hidden="true" className="h-4 w-4" />
-                </Link>
-                <a
-                  href="#features"
-                  className="inline-flex items-center min-h-[44px] px-2 text-[15px] font-medium text-[var(--paper)]/85 underline decoration-[var(--paper)]/35 underline-offset-4 transition-colors hover:text-[var(--paper)]"
-                >
-                  Read the architecture
-                </a>
-              </div>
+                  Track every career fact with source provenance, validate
+                  tailored resumes deterministically, and keep human approval on
+                  every submit.
+                </p>
+              </HeroTextMotion>
+
+              <HeroTextMotion delay={0.14}>
+                <div className="mt-8 flex flex-wrap items-center gap-5">
+                  <LiquidButton
+                    asChild
+                    size="xl"
+                    className="min-h-[48px] rounded-full border border-[#8BAE66]/80 bg-gradient-to-r from-[#628141] to-[#8BAE66] px-7 text-[15px] font-medium text-[#1B211A] shadow-[0_0_28px_rgba(139,174,102,0.32)] hover:shadow-[0_0_36px_rgba(139,174,102,0.5)]"
+                  >
+                    <Link href="/">
+                      <span className="relative z-10 inline-flex items-center gap-2 font-semibold">
+                        <span>See it in action</span>
+                        <ArrowRight aria-hidden="true" className="h-4 w-4" />
+                      </span>
+                    </Link>
+                  </LiquidButton>
+
+                  <a
+                    href="#features"
+                    className="inline-flex items-center min-h-[44px] px-2 text-[15px] font-medium text-[#EBD5AB]/85 underline decoration-[#628141] underline-offset-4 transition-colors hover:text-[#EBD5AB] hover:decoration-[#8BAE66]"
+                  >
+                    Read the architecture
+                  </a>
+                </div>
+              </HeroTextMotion>
             </div>
 
-            <div className="mt-12">
+            {/* Big macOS-style window frame around the looping hero GIF */}
+            <div className="mt-14">
               <HeroParallaxFrame>
-                <div className="overflow-hidden rounded-lg border border-white/15 bg-[var(--surface)] shadow-[0_24px_64px_rgba(0,0,0,0.45)]">
-                  <Image
-                    src="/media/03-resume-studio.png"
-                    alt="Career Ledger Resume Studio showing verified resume tailoring and deterministic claim validation"
-                    width={1440}
-                    height={900}
-                    priority
-                    sizes="(max-width: 768px) 100vw, (max-width: 1200px) 92vw, 1152px"
-                    className="w-full h-auto block"
-                  />
+                <div className="overflow-hidden rounded-2xl border border-[#628141]/65 bg-[#0A0D09] shadow-[0_28px_90px_rgba(0,0,0,0.75)] ring-1 ring-[#EBD5AB]/10">
+                  {/* macOS window chrome */}
+                  <div className="flex items-center border-b border-[#628141]/35 bg-[#0D100C] px-4 py-3">
+                    <div className="flex items-center gap-2" aria-hidden="true">
+                      <span className="h-3 w-3 rounded-full bg-[#EBD5AB]/85" />
+                      <span className="h-3 w-3 rounded-full bg-[#8BAE66]" />
+                      <span className="h-3 w-3 rounded-full bg-[#628141]" />
+                    </div>
+                  </div>
+
+                  <div className="bg-[#FFFFFF]">
+                    <Image
+                      src="/media/career-ledger-demo.gif"
+                      alt="Career Ledger interactive walkthrough across Career Library, Role Profiles, Resume Studio, Job Inbox, and Application Desk"
+                      width={1440}
+                      height={900}
+                      unoptimized
+                      priority
+                      sizes="(max-width: 768px) 92vw, (max-width: 1200px) 94vw, 1152px"
+                      className="w-full h-auto block"
+                    />
+                  </div>
                 </div>
               </HeroParallaxFrame>
             </div>
@@ -247,36 +271,37 @@ export default function WelcomeMarketingPage() {
         <section
           id="trust"
           aria-labelledby="trust-heading"
-          className="border-b border-[var(--line)] bg-[var(--surface)]"
+          className="border-b border-[#628141]/30 bg-[#050605]"
         >
           <div className="mx-auto max-w-6xl px-4 sm:px-6 py-12 sm:py-16">
             <h2 id="trust-heading" className="sr-only">
               Core trust guarantees
             </h2>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {TRUST_PILLARS.map((pillar) => {
+              {TRUST_PILLARS.map((pillar, idx) => {
                 const Icon = pillar.icon;
                 return (
-                  <div
-                    key={pillar.title}
-                    className="border border-[var(--line)] bg-[var(--paper)] p-5 space-y-2.5"
-                  >
-                    <div className="flex items-center gap-2.5">
-                      <Icon
-                        aria-hidden="true"
-                        className="h-5 w-5 text-[var(--ledger)] shrink-0"
-                      />
-                      <h3
-                        className="text-[18px] font-semibold text-[var(--ink)]"
-                        style={{ fontFamily: "var(--font-display)" }}
-                      >
-                        {pillar.title}
-                      </h3>
+                  <RevealBlock key={pillar.title} delay={idx * 0.06}>
+                    <div className="h-full rounded-xl border border-[#628141]/45 bg-[#1F261E] p-6 space-y-2.5 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#8BAE66] hover:shadow-[0_0_24px_rgba(139,174,102,0.16)]">
+                      <div className="flex items-center gap-2.5">
+                        <Icon
+                          aria-hidden="true"
+                          className="h-5 w-5 text-[#8BAE66] shrink-0"
+                        />
+                        <h3
+                          className="text-[20px] font-medium text-[#EBD5AB]"
+                          style={{
+                            fontFamily: "var(--font-newsreader), serif",
+                          }}
+                        >
+                          {pillar.title}
+                        </h3>
+                      </div>
+                      <p className="text-[15px] leading-[1.55] text-[#EBD5AB]/80">
+                        {pillar.description}
+                      </p>
                     </div>
-                    <p className="text-[15px] leading-[1.55] text-[var(--slate)]">
-                      {pillar.description}
-                    </p>
-                  </div>
+                  </RevealBlock>
                 );
               })}
             </div>
@@ -289,19 +314,21 @@ export default function WelcomeMarketingPage() {
           aria-labelledby="features-heading"
           className="mx-auto max-w-6xl px-4 sm:px-6 py-16 sm:py-24 space-y-20 sm:space-y-28"
         >
-          <div className="max-w-2xl">
+          <RevealBlock className="max-w-2xl">
             <h2
               id="features-heading"
-              className="text-[28px] sm:text-[32px] leading-[1.2] font-semibold text-[var(--ink)]"
-              style={{ fontFamily: "var(--font-display)" }}
+              className="text-[32px] sm:text-[40px] leading-[1.15] font-normal text-[#EBD5AB]"
+              style={{ fontFamily: "var(--font-newsreader), serif" }}
             >
-              Four focused workspaces, one evidence ledger.
+              Four focused workspaces,{" "}
+              <span className="italic text-[#8BAE66]">one evidence ledger</span>
+              .
             </h2>
-            <p className="mt-2.5 text-[15px] sm:text-[16px] leading-[1.55] text-[var(--slate)]">
+            <p className="mt-3 text-[16px] leading-[1.6] text-[#EBD5AB]/80">
               Every screen is built to keep provenance, confidence, and human
               judgment visible instead of burying them in chat history.
             </p>
-          </div>
+          </RevealBlock>
 
           {FEATURE_SECTIONS.map((feature) => (
             <RevealBlock key={feature.id}>
@@ -317,29 +344,29 @@ export default function WelcomeMarketingPage() {
                   }
                 >
                   <p
-                    className="text-[13px] font-medium text-[var(--highlight)]"
-                    style={{ fontFamily: "var(--font-mono)" }}
+                    className="text-[13px] font-medium text-[#8BAE66]"
+                    style={{ fontFamily: "var(--font-geist-mono), monospace" }}
                   >
                     {feature.eyebrow}
                   </p>
                   <h3
-                    className="text-[24px] leading-[1.25] font-semibold text-[var(--ink)]"
-                    style={{ fontFamily: "var(--font-display)" }}
+                    className="text-[26px] sm:text-[30px] leading-[1.2] font-normal text-[#EBD5AB]"
+                    style={{ fontFamily: "var(--font-newsreader), serif" }}
                   >
                     {feature.title}
                   </h3>
-                  <p className="text-[15px] leading-[1.6] text-[var(--slate)]">
+                  <p className="text-[15px] leading-[1.6] text-[#EBD5AB]/80">
                     {feature.description}
                   </p>
                   <ul className="space-y-2 pt-1">
                     {feature.bullets.map((bullet) => (
                       <li
                         key={bullet}
-                        className="flex items-start gap-2 text-[14px] leading-[1.5] text-[var(--ink)]"
+                        className="flex items-start gap-2 text-[14px] leading-[1.5] text-[#EBD5AB]/95"
                       >
                         <CheckCircle2
                           aria-hidden="true"
-                          className="h-4 w-4 text-[var(--verified)] shrink-0 mt-0.5"
+                          className="h-4 w-4 text-[#8BAE66] shrink-0 mt-0.5"
                         />
                         <span>{bullet}</span>
                       </li>
@@ -348,7 +375,7 @@ export default function WelcomeMarketingPage() {
                   <div className="pt-2">
                     <Link
                       href={feature.href}
-                      className="inline-flex items-center gap-2 min-h-[44px] rounded border border-[var(--line)] bg-[var(--surface)] px-4 py-2 text-[14px] font-medium text-[var(--ink)] transition-all hover:-translate-y-0.5 hover:border-[var(--ledger)] hover:shadow-[0_0_0_1px_rgba(44,74,86,0.28),0_8px_20px_rgba(27,30,28,0.08)] active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ledger)]"
+                      className="inline-flex items-center gap-2 min-h-[44px] rounded-full border border-[#628141]/75 bg-[#222920] px-5 py-2 text-[14px] font-medium text-[#EBD5AB] transition-all hover:-translate-y-0.5 hover:border-[#8BAE66] hover:bg-[#628141]/35 hover:shadow-[0_0_20px_rgba(139,174,102,0.22)] active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8BAE66]"
                     >
                       <span>{feature.cta}</span>
                       <ArrowRight aria-hidden="true" className="h-4 w-4" />
@@ -363,19 +390,19 @@ export default function WelcomeMarketingPage() {
                       : "lg:col-span-7"
                   }
                 >
-                  <div className="group relative overflow-hidden rounded-lg border border-[var(--line)] bg-[var(--surface)] shadow-[0_4px_16px_rgba(27,30,28,0.08)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--ledger)] hover:shadow-[0_0_0_1px_rgba(44,74,86,0.35),0_12px_32px_rgba(27,30,28,0.12)]">
+                  <div className="group relative overflow-hidden rounded-xl border border-[#628141]/55 bg-[#151A14] shadow-[0_8px_32px_rgba(0,0,0,0.45)] transition-all duration-200 hover:-translate-y-1 hover:border-[#8BAE66] hover:shadow-[0_0_0_1px_rgba(139,174,102,0.45),0_16px_42px_rgba(98,129,65,0.28)]">
                     <Image
                       src={feature.image}
                       alt={feature.alt}
                       width={1440}
                       height={900}
-                      sizes="(max-width: 1024px) 100vw, 58vw"
+                      sizes="(max-width: 1024px) 92vw, 58vw"
                       className="w-full h-auto block"
                     />
                     {feature.overlayLabel ? (
-                      <div className="hidden sm:inline-flex items-center gap-2 absolute bottom-3 left-3 rounded border border-white/30 bg-[var(--surface)]/85 backdrop-blur-md px-3 py-1.5 text-[12px] font-medium text-[var(--ink)] shadow-sm">
+                      <div className="hidden sm:inline-flex items-center gap-2 absolute bottom-3 left-3 rounded-full border border-[#EBD5AB]/30 bg-[#1B211A]/85 backdrop-blur-md px-3.5 py-1.5 text-[12px] font-medium text-[#EBD5AB] shadow-sm">
                         <span
-                          className="h-2 w-2 rounded-full bg-[var(--verified)]"
+                          className="h-2 w-2 rounded-full bg-[#8BAE66]"
                           aria-hidden="true"
                         />
                         <span>{feature.overlayLabel}</span>
@@ -390,12 +417,12 @@ export default function WelcomeMarketingPage() {
       </main>
 
       {/* 5. Plain footer */}
-      <footer className="border-t border-[var(--line)] bg-[var(--surface)]">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6 py-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-[13px] text-[var(--slate)]">
+      <footer className="border-t border-[#628141]/35 bg-[#050605]">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 py-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-[13px] text-[#EBD5AB]/75">
           <div>
             <span
-              className="font-semibold text-[var(--ink)]"
-              style={{ fontFamily: "var(--font-display)" }}
+              className="text-[16px] font-medium text-[#EBD5AB]"
+              style={{ fontFamily: "var(--font-newsreader), serif" }}
             >
               Career Ledger
             </span>
@@ -407,19 +434,31 @@ export default function WelcomeMarketingPage() {
             aria-label="Footer navigation"
             className="flex flex-wrap items-center gap-5"
           >
-            <Link href="/" className="hover:text-[var(--ink)]">
+            <Link href="/" className="hover:text-[#EBD5AB] transition-colors">
               Career Library
             </Link>
-            <Link href="/profiles" className="hover:text-[var(--ink)]">
+            <Link
+              href="/profiles"
+              className="hover:text-[#EBD5AB] transition-colors"
+            >
               Role Profiles
             </Link>
-            <Link href="/resumes" className="hover:text-[var(--ink)]">
+            <Link
+              href="/resumes"
+              className="hover:text-[#EBD5AB] transition-colors"
+            >
               Resume Studio
             </Link>
-            <Link href="/jobs" className="hover:text-[var(--ink)]">
+            <Link
+              href="/jobs"
+              className="hover:text-[#EBD5AB] transition-colors"
+            >
               Job Inbox
             </Link>
-            <Link href="/apps" className="hover:text-[var(--ink)]">
+            <Link
+              href="/apps"
+              className="hover:text-[#EBD5AB] transition-colors"
+            >
               Application Desk
             </Link>
           </nav>
