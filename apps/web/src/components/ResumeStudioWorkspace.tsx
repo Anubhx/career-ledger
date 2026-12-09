@@ -1,10 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
 
-import { HealthBadge } from "@/components/HealthBadge";
-import { OpsStatusBar } from "@/components/OpsStatusBar";
+import { AppShell } from "@/components/AppShell";
+import { HeroKpiRow } from "@/components/HeroKpiRow";
 import {
   type ProfileVariant,
   type ResumeGenerateResponse,
@@ -14,14 +13,6 @@ import {
   generateResume,
   getResumeDownloadUrl,
 } from "@/lib/api";
-
-const NAV_ITEMS = [
-  { label: "Career", href: "/", active: false },
-  { label: "Profiles", href: "/profiles", active: false },
-  { label: "Studio", href: "/resumes", active: true },
-  { label: "Jobs", href: "/jobs", active: false },
-  { label: "Apps", href: "/apps", active: false },
-];
 
 export function ResumeStudioWorkspace() {
   const [variants, setVariants] = useState<ProfileVariant[]>([]);
@@ -96,40 +87,12 @@ export function ResumeStudioWorkspace() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-[var(--paper)] text-[var(--ink)]">
-      {/* Top navigation bar */}
-      <header className="border-b border-[var(--line)] bg-[var(--surface)]">
-        <div className="mx-auto flex w-full max-w-[1440px] flex-wrap items-center justify-between gap-4 px-5 py-3">
-          <div className="flex items-center gap-8">
-            <span
-              className="text-[18px] font-semibold tracking-tight text-[var(--ink)]"
-              style={{ fontFamily: "var(--font-display)" }}
-            >
-              Career Ledger
-            </span>
-            <nav aria-label="Primary" className="flex items-center gap-1">
-              {NAV_ITEMS.map((item) => (
-                <Link
-                  key={item.label}
-                  href={item.href}
-                  aria-current={item.active ? "page" : undefined}
-                  className={
-                    item.active
-                      ? "rounded px-3 py-1.5 text-[13px] font-medium bg-[var(--paper)] text-[var(--ink)] border border-[var(--line)]"
-                      : "rounded px-3 py-1.5 text-[13px] font-medium text-[var(--slate)] hover:text-[var(--ink)]"
-                  }
-                >
-                  {item.label}
-                </Link>
-              ))}
-            </nav>
-          </div>
-          <HealthBadge />
-        </div>
-      </header>
-
+    <AppShell
+      activeNav="studio"
+      footerLabel="Every claim traced to user_verified career_facts"
+    >
       {/* Three-zone workspace */}
-      <main className="mx-auto grid w-full max-w-[1440px] flex-1 grid-cols-1 lg:grid-cols-[240px_1fr_340px]">
+      <main className="grid flex-1 grid-cols-1 lg:grid-cols-[220px_1fr_320px]">
         {/* Left zone: Configuration & History */}
         <aside
           aria-label="Generation options"
@@ -285,6 +248,27 @@ export function ResumeStudioWorkspace() {
               </button>
             </div>
 
+            <HeroKpiRow
+              items={[
+                {
+                  label: "Claims checked",
+                  value: result ? result.validation.checked_claims : 0,
+                },
+                {
+                  label: "PDF pages",
+                  value: result?.pdf_check ? result.pdf_check.page_count ?? 1 : "—",
+                },
+                {
+                  label: "Projects selected",
+                  value: result ? result.plan.projects.length : 0,
+                },
+                {
+                  label: "Total exports",
+                  value: history.length,
+                },
+              ]}
+            />
+
             {error ? (
               <div
                 role="alert"
@@ -410,7 +394,8 @@ export function ResumeStudioWorkspace() {
         {/* Right zone: Validation & Provenance */}
         <aside
           aria-label="Validation and provenance"
-          className="bg-[var(--paper)] p-5 space-y-4 text-[13px]"
+          className="bg-[var(--surface)] border-l border-[var(--line)] p-5 space-y-4 text-[13px]"
+          style={{ boxShadow: "var(--shadow-sm)" }}
         >
           <h2
             className="text-[15px] font-semibold text-[var(--ink)]"
@@ -453,11 +438,19 @@ export function ResumeStudioWorkspace() {
                 </div>
                 <div>
                   <dt className="text-[var(--slate)]">Traced career_facts</dt>
-                  <dd
-                    className="mt-0.5 text-[12px] text-[var(--ink)]"
-                    style={{ fontFamily: "var(--font-mono)" }}
-                  >
-                    [{result.validation.traced_fact_ids.join(", ")}]
+                  <dd className="mt-1">
+                    <details className="border border-[var(--line)] bg-[var(--paper)] px-2.5 py-1.5">
+                      <summary className="cursor-pointer text-[12px] font-medium text-[var(--ledger)]">
+                        View traced facts (
+                        {result.validation.traced_fact_ids.length})
+                      </summary>
+                      <div
+                        className="mt-1.5 text-[11px] text-[var(--slate)] break-words"
+                        style={{ fontFamily: "var(--font-mono)" }}
+                      >
+                        [{result.validation.traced_fact_ids.join(", ")}]
+                      </div>
+                    </details>
                   </dd>
                 </div>
                 {result.pdf_check ? (
@@ -519,9 +512,6 @@ export function ResumeStudioWorkspace() {
           )}
         </aside>
       </main>
-
-      {/* Bottom status bar */}
-      <OpsStatusBar rightLabel="Every claim traced to user_verified career_facts" />
-    </div>
+    </AppShell>
   );
 }

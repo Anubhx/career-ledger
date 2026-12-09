@@ -1,10 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
 
-import { HealthBadge } from "@/components/HealthBadge";
-import { OpsStatusBar } from "@/components/OpsStatusBar";
+import { AppShell } from "@/components/AppShell";
+import { HeroKpiRow } from "@/components/HeroKpiRow";
 import {
   type AnswerFieldClass,
   type ApplicationAnswerRecord,
@@ -19,14 +18,6 @@ import {
   markApplicationSubmitted,
   updateApplicationAnswer,
 } from "@/lib/api";
-
-const NAV_ITEMS = [
-  { label: "Career", href: "/", active: false },
-  { label: "Profiles", href: "/profiles", active: false },
-  { label: "Studio", href: "/resumes", active: false },
-  { label: "Jobs", href: "/jobs", active: false },
-  { label: "Apps", href: "/apps", active: true },
-];
 
 const FIELD_CLASS_NOTICE: Record<AnswerFieldClass, string> = {
   screening_question: "Evidence-backed draft — verify before approval",
@@ -192,39 +183,15 @@ export function ApplicationsWorkspace() {
     ? activeApp.answers.filter((a) => a.user_approved && a.answer.trim()).length
     : 0;
 
-  return (
-    <div className="min-h-screen flex flex-col bg-[var(--paper)] text-[var(--ink)]">
-      <header className="border-b border-[var(--line)] bg-[var(--surface)]">
-        <div className="mx-auto flex w-full max-w-[1440px] flex-wrap items-center justify-between gap-4 px-5 py-3">
-          <div className="flex items-center gap-8">
-            <span
-              className="text-[18px] font-semibold tracking-tight text-[var(--ink)]"
-              style={{ fontFamily: "var(--font-display)" }}
-            >
-              Career Ledger
-            </span>
-            <nav aria-label="Primary" className="flex items-center gap-1">
-              {NAV_ITEMS.map((item) => (
-                <Link
-                  key={item.label}
-                  href={item.href}
-                  aria-current={item.active ? "page" : undefined}
-                  className={
-                    item.active
-                      ? "rounded px-3 py-1.5 text-[13px] font-medium bg-[var(--paper)] text-[var(--ink)] border border-[var(--line)]"
-                      : "rounded px-3 py-1.5 text-[13px] font-medium text-[var(--slate)] hover:text-[var(--ink)]"
-                  }
-                >
-                  {item.label}
-                </Link>
-              ))}
-            </nav>
-          </div>
-          <HealthBadge />
-        </div>
-      </header>
+  const totalAnswers = activeApp ? activeApp.answers.length : 0;
+  const pendingCount = Math.max(0, totalAnswers - approvedCount);
 
-      <main className="mx-auto grid w-full max-w-[1440px] flex-1 grid-cols-1 lg:grid-cols-[240px_1fr_340px]">
+  return (
+    <AppShell
+      activeNav="apps"
+      footerLabel="No automated final submission without explicit approval"
+    >
+      <main className="grid flex-1 grid-cols-1 lg:grid-cols-[220px_1fr_320px]">
         {/* Left zone: Application packets */}
         <aside
           aria-label="Application packets"
@@ -292,6 +259,26 @@ export function ApplicationsWorkspace() {
               and approve every answer before marking the packet ready.
             </p>
           </div>
+
+          <HeroKpiRow
+            items={[
+              { label: "Application packets", value: apps.length },
+              {
+                label: "Answers approved",
+                value: activeApp ? `${approvedCount} / ${totalAnswers}` : "—",
+              },
+              { label: "Pending approval", value: pendingCount },
+              {
+                label: "Packet status",
+                value: activeApp
+                  ? activeApp.status
+                      .replace(/_/g, " ")
+                      .toLowerCase()
+                      .replace(/^\w/, (c) => c.toUpperCase())
+                  : "—",
+              },
+            ]}
+          />
 
           {error ? (
             <div
@@ -495,7 +482,8 @@ export function ApplicationsWorkspace() {
         {/* Right zone: Deliberate Approval Gate */}
         <aside
           aria-label="Approval gate"
-          className="bg-[var(--paper)] p-5 flex flex-col justify-between gap-6 text-[13px]"
+          className="bg-[var(--surface)] border-l border-[var(--line)] p-5 flex flex-col justify-between gap-6 text-[13px]"
+          style={{ boxShadow: "var(--shadow-sm)" }}
         >
           <div className="space-y-4">
             <h2
@@ -596,8 +584,6 @@ export function ApplicationsWorkspace() {
           </div>
         </aside>
       </main>
-
-      <OpsStatusBar rightLabel="No automated final submission without explicit approval" />
-    </div>
+    </AppShell>
   );
 }

@@ -1,11 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { HealthBadge } from "@/components/HealthBadge";
+import { AppShell } from "@/components/AppShell";
+import { HeroKpiRow } from "@/components/HeroKpiRow";
 import { MappingPreviewTable } from "@/components/MappingPreviewTable";
-import { OpsStatusBar } from "@/components/OpsStatusBar";
 import { VerifiedStatusChip } from "@/components/StatusChip";
 import {
   type CareerFact,
@@ -22,14 +21,6 @@ import {
   rollbackFact,
   updateFact,
 } from "@/lib/api";
-
-const NAV_ITEMS = [
-  { label: "Career", href: "/", active: true },
-  { label: "Profiles", href: "/profiles", active: false },
-  { label: "Studio", href: "/resumes", active: false },
-  { label: "Jobs", href: "/jobs", active: false },
-  { label: "Apps", href: "/apps", active: false },
-];
 
 const STATUS_FILTERS: { value: VerifiedStatus | ""; label: string }[] = [
   { value: "", label: "All statuses" },
@@ -307,40 +298,12 @@ export function CareerWorkspace() {
   const totalCount = Object.values(counts).reduce((a, b) => a + b, 0);
 
   return (
-    <div className="min-h-screen flex flex-col bg-[var(--paper)] text-[var(--ink)]">
-      {/* Top navigation bar */}
-      <header className="border-b border-[var(--line)] bg-[var(--surface)]">
-        <div className="mx-auto flex w-full max-w-[1440px] flex-wrap items-center justify-between gap-4 px-5 py-3">
-          <div className="flex items-center gap-8">
-            <span
-              className="text-[18px] font-semibold tracking-tight text-[var(--ink)]"
-              style={{ fontFamily: "var(--font-display)" }}
-            >
-              Career Ledger
-            </span>
-            <nav aria-label="Primary" className="flex items-center gap-1">
-              {NAV_ITEMS.map((item) => (
-                <Link
-                  key={item.label}
-                  href={item.href}
-                  aria-current={item.active ? "page" : undefined}
-                  className={
-                    item.active
-                      ? "rounded px-3 py-1.5 text-[13px] font-medium bg-[var(--paper)] text-[var(--ink)] border border-[var(--line)]"
-                      : "rounded px-3 py-1.5 text-[13px] font-medium text-[var(--slate)] hover:text-[var(--ink)]"
-                  }
-                >
-                  {item.label}
-                </Link>
-              ))}
-            </nav>
-          </div>
-          <HealthBadge />
-        </div>
-      </header>
-
+    <AppShell
+      activeNav="career"
+      footerLabel="Human approval required for all external submissions"
+    >
       {/* Three-zone workspace */}
-      <main className="mx-auto grid w-full max-w-[1440px] flex-1 grid-cols-1 lg:grid-cols-[220px_1fr_340px]">
+      <main className="grid flex-1 grid-cols-1 lg:grid-cols-[210px_1fr_320px]">
         {/* Left zone: Filters */}
         <aside
           aria-label="Filters"
@@ -492,6 +455,17 @@ export function CareerWorkspace() {
             ) : null}
           </div>
 
+          {!preview ? (
+            <HeroKpiRow
+              items={[
+                { label: "User verified", value: counts["user_verified"] ?? 0 },
+                { label: "Needing review", value: counts["needs_review"] ?? 0 },
+                { label: "Conflicts", value: conflictCount },
+                { label: "Total facts", value: totalCount },
+              ]}
+            />
+          ) : null}
+
           {error ? (
             <div
               role="alert"
@@ -637,7 +611,8 @@ export function CareerWorkspace() {
         {/* Right zone: Entry detail, conflicts, verification, audit rollback */}
         <aside
           aria-label="Entry details"
-          className="bg-[var(--paper)] p-5 flex flex-col gap-5"
+          className="bg-[var(--surface)] border-l border-[var(--line)] p-5 flex flex-col gap-5"
+          style={{ boxShadow: "var(--shadow-sm)" }}
         >
           <div>
             <h2
@@ -857,9 +832,6 @@ export function CareerWorkspace() {
           </div>
         </aside>
       </main>
-
-      {/* Bottom status bar */}
-      <OpsStatusBar rightLabel="Human approval required for all external submissions" />
-    </div>
+    </AppShell>
   );
 }

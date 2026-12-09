@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
-import { HealthBadge } from "@/components/HealthBadge";
-import { OpsStatusBar } from "@/components/OpsStatusBar";
+import { AppShell } from "@/components/AppShell";
+import { HeroKpiRow } from "@/components/HeroKpiRow";
 import { VerifiedStatusChip } from "@/components/StatusChip";
 import {
   type CareerFact,
@@ -15,14 +15,6 @@ import {
   fetchProfiles,
   updateProfile,
 } from "@/lib/api";
-
-const NAV_ITEMS = [
-  { label: "Career", href: "/", active: false },
-  { label: "Profiles", href: "/profiles", active: true },
-  { label: "Studio", href: "/resumes", active: false },
-  { label: "Jobs", href: "/jobs", active: false },
-  { label: "Apps", href: "/apps", active: false },
-];
 
 const CATEGORIES = [
   "identity",
@@ -378,40 +370,12 @@ export function ProfilesWorkspace() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-[var(--paper)] text-[var(--ink)]">
-      {/* Top navigation bar */}
-      <header className="border-b border-[var(--line)] bg-[var(--surface)]">
-        <div className="mx-auto flex w-full max-w-[1440px] flex-wrap items-center justify-between gap-4 px-5 py-3">
-          <div className="flex items-center gap-8">
-            <span
-              className="text-[18px] font-semibold tracking-tight text-[var(--ink)]"
-              style={{ fontFamily: "var(--font-display)" }}
-            >
-              Career Ledger
-            </span>
-            <nav aria-label="Primary" className="flex items-center gap-1">
-              {NAV_ITEMS.map((item) => (
-                <Link
-                  key={item.label}
-                  href={item.href}
-                  aria-current={item.active ? "page" : undefined}
-                  className={
-                    item.active
-                      ? "rounded px-3 py-1.5 text-[13px] font-medium bg-[var(--paper)] text-[var(--ink)] border border-[var(--line)]"
-                      : "rounded px-3 py-1.5 text-[13px] font-medium text-[var(--slate)] hover:text-[var(--ink)]"
-                  }
-                >
-                  {item.label}
-                </Link>
-              ))}
-            </nav>
-          </div>
-          <HealthBadge />
-        </div>
-      </header>
-
+    <AppShell
+      activeNav="profiles"
+      footerLabel="Human approval required for all external submissions"
+    >
       {/* Three-zone workspace */}
-      <main className="mx-auto grid w-full max-w-[1440px] flex-1 grid-cols-1 lg:grid-cols-[240px_1fr_320px]">
+      <main className="grid flex-1 grid-cols-1 lg:grid-cols-[220px_1fr_300px]">
         {/* Left zone: Variant list */}
         <aside
           aria-label="Role variants"
@@ -501,6 +465,15 @@ export function ProfilesWorkspace() {
                     : "Save variant"}
               </button>
             </div>
+
+            <HeroKpiRow
+              items={[
+                { label: "Role variants", value: variants.length },
+                { label: "Verified facts", value: verifiedFacts.length },
+                { label: "Emphasized", value: orderedFactIds.length },
+                { label: "Excluded", value: excludedFactIds.length },
+              ]}
+            />
 
             {error ? (
               <div
@@ -727,7 +700,7 @@ export function ProfilesWorkspace() {
                                 : "border-b border-[var(--line)] bg-[var(--surface)]"
                             }
                           >
-                            <td className="px-3 py-2 align-top whitespace-nowrap">
+                            <td className="px-2.5 py-2 align-top max-w-[130px] break-words">
                               <div className="font-medium text-[var(--ink)]">
                                 {fact.category}
                               </div>
@@ -738,7 +711,7 @@ export function ProfilesWorkspace() {
                                 {fact.canonical_key}
                               </div>
                             </td>
-                            <td className="px-3 py-2 align-top text-[var(--ink)] max-w-[300px] break-words">
+                            <td className="px-2.5 py-2 align-top text-[var(--ink)] max-w-[200px] break-words">
                               {fact.value}
                               {isEmphasized ? (
                                 <span className="ml-2 text-[12px] font-medium text-[var(--ledger)]">
@@ -822,7 +795,8 @@ export function ProfilesWorkspace() {
         {/* Right zone: Guard rail, version metadata, delete */}
         <aside
           aria-label="Variant details"
-          className="bg-[var(--paper)] p-5 flex flex-col justify-between gap-6"
+          className="bg-[var(--surface)] border-l border-[var(--line)] p-5 flex flex-col justify-between gap-6"
+          style={{ boxShadow: "var(--shadow-sm)" }}
         >
           <div className="space-y-4 text-[13px]">
             <h2
@@ -907,9 +881,6 @@ export function ProfilesWorkspace() {
           ) : null}
         </aside>
       </main>
-
-      {/* Bottom status bar */}
-      <OpsStatusBar rightLabel="Human approval required for all external submissions" />
-    </div>
+    </AppShell>
   );
 }

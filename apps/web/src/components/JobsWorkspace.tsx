@@ -1,10 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
-import { HealthBadge } from "@/components/HealthBadge";
-import { OpsStatusBar } from "@/components/OpsStatusBar";
+import { AppShell } from "@/components/AppShell";
+import { HeroKpiRow } from "@/components/HeroKpiRow";
 import {
   type AdapterInfo,
   type JobDetailResponse,
@@ -21,14 +20,6 @@ import {
   scoreJobMatch,
   updateJobStatus,
 } from "@/lib/api";
-
-const NAV_ITEMS = [
-  { label: "Career", href: "/", active: false },
-  { label: "Profiles", href: "/profiles", active: false },
-  { label: "Studio", href: "/resumes", active: false },
-  { label: "Jobs", href: "/jobs", active: true },
-  { label: "Apps", href: "/apps", active: false },
-];
 
 const STATUS_OPTIONS = [
   "",
@@ -254,38 +245,11 @@ export function JobsWorkspace() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-[var(--paper)] text-[var(--ink)]">
-      <header className="border-b border-[var(--line)] bg-[var(--surface)]">
-        <div className="mx-auto flex w-full max-w-[1440px] flex-wrap items-center justify-between gap-4 px-5 py-3">
-          <div className="flex items-center gap-8">
-            <span
-              className="text-[18px] font-semibold tracking-tight text-[var(--ink)]"
-              style={{ fontFamily: "var(--font-display)" }}
-            >
-              Career Ledger
-            </span>
-            <nav aria-label="Primary" className="flex items-center gap-1">
-              {NAV_ITEMS.map((item) => (
-                <Link
-                  key={item.label}
-                  href={item.href}
-                  aria-current={item.active ? "page" : undefined}
-                  className={
-                    item.active
-                      ? "rounded px-3 py-1.5 text-[13px] font-medium bg-[var(--paper)] text-[var(--ink)] border border-[var(--line)]"
-                      : "rounded px-3 py-1.5 text-[13px] font-medium text-[var(--slate)] hover:text-[var(--ink)]"
-                  }
-                >
-                  {item.label}
-                </Link>
-              ))}
-            </nav>
-          </div>
-          <HealthBadge />
-        </div>
-      </header>
-
-      <main className="mx-auto grid w-full max-w-[1440px] flex-1 grid-cols-1 lg:grid-cols-[220px_1fr_340px]">
+    <AppShell
+      activeNav="jobs"
+      footerLabel="All scraped job descriptions treated as untrusted data"
+    >
+      <main className="grid flex-1 grid-cols-1 lg:grid-cols-[210px_1fr_320px]">
         <aside
           aria-label="Job filters and adapters"
           className="border-b lg:border-b-0 lg:border-r border-[var(--line)] bg-[var(--paper)] p-5 space-y-5 text-[13px]"
@@ -384,6 +348,21 @@ export function JobsWorkspace() {
               {showImportForm ? "Close import form" : "Import job URL"}
             </button>
           </div>
+
+          <HeroKpiRow
+            items={[
+              { label: "Jobs tracked", value: jobs.length },
+              {
+                label: "Selected fit score",
+                value: matchResult ? `${matchResult.score}` : "—",
+              },
+              {
+                label: "JD confidence",
+                value: matchResult ? matchResult.confidence_label : "—",
+              },
+              { label: "Adapters (manual_only)", value: adapters.length },
+            ]}
+          />
 
           {error ? (
             <div
@@ -576,7 +555,8 @@ export function JobsWorkspace() {
 
         <aside
           aria-label="Job details"
-          className="bg-[var(--paper)] p-5 space-y-4 text-[13px]"
+          className="bg-[var(--surface)] border-l border-[var(--line)] p-5 space-y-4 text-[13px]"
+          style={{ boxShadow: "var(--shadow-sm)" }}
         >
           <h2
             className="text-[15px] font-semibold text-[var(--ink)]"
@@ -792,8 +772,6 @@ export function JobsWorkspace() {
           )}
         </aside>
       </main>
-
-      <OpsStatusBar rightLabel="All scraped job descriptions treated as untrusted data" />
-    </div>
+    </AppShell>
   );
 }

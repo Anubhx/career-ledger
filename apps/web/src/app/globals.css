@@ -8,9 +8,12 @@
   --line: #D9D7CE;
   --ledger: #2C4A56;
   --ledger-ink: #FFFFFF;
+  --highlight: #8A5A3C;
   --verified: #3C6B48;
   --review: #B2823A;
   --stale: #9A5240;
+  --shadow-sm: 0 1px 2px rgba(27, 30, 28, 0.06);
+  --shadow-md: 0 4px 16px rgba(27, 30, 28, 0.08);
   --font-display: "Space Grotesk", ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-sans: "Public Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -25,9 +28,12 @@
     --line: #323735;
     --ledger: #416878;
     --ledger-ink: #FFFFFF;
+    --highlight: #B07956;
     --verified: #4E8A5D;
     --review: #C99545;
     --stale: #B86550;
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25);
+    --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.35);
   }
 }
 
