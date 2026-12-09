@@ -375,11 +375,11 @@ export function ProfilesWorkspace() {
       footerLabel="Human approval required for all external submissions"
     >
       {/* Three-zone workspace */}
-      <main className="grid flex-1 grid-cols-1 lg:grid-cols-[220px_1fr_300px]">
+      <main className="grid flex-1 grid-cols-1 sm:grid-cols-[185px_1fr] lg:grid-cols-[220px_1fr_300px]">
         {/* Left zone: Variant list */}
         <aside
           aria-label="Role variants"
-          className="border-b lg:border-b-0 lg:border-r border-[var(--line)] bg-[var(--paper)] p-5"
+          className="border-b sm:border-b-0 sm:border-r border-[var(--line)] bg-[var(--paper)] p-4 lg:p-5"
         >
           <div className="flex items-center justify-between gap-2 mb-4">
             <h2
@@ -391,18 +391,18 @@ export function ProfilesWorkspace() {
             <button
               type="button"
               onClick={startNewVariant}
-              className="rounded border border-[var(--line)] bg-[var(--surface)] px-2.5 py-1 text-[12px] font-medium text-[var(--ink)] hover:border-[var(--ledger)]"
+              className="min-h-[44px] lg:min-h-0 rounded border border-[var(--line)] bg-[var(--surface)] px-3 py-1.5 lg:px-2.5 lg:py-1 text-[13px] lg:text-[12px] font-medium text-[var(--ink)] hover:border-[var(--ledger)]"
             >
               New variant
             </button>
           </div>
 
           {loading ? (
-            <p className="text-[13px] text-[var(--slate)]">
+            <p className="text-[15px] sm:text-[13px] text-[var(--slate)]">
               Loading variants...
             </p>
           ) : (
-            <ul className="space-y-1.5 text-[13px]">
+            <ul className="space-y-1.5 text-[15px] sm:text-[13px]">
               {variants.map((variant) => {
                 const active = variant.id === selectedId;
                 return (
@@ -412,8 +412,8 @@ export function ProfilesWorkspace() {
                       onClick={() => selectVariant(variant)}
                       className={
                         active
-                          ? "w-full flex items-center justify-between rounded px-2.5 py-2 text-left font-medium bg-[var(--surface)] text-[var(--ink)] border border-[var(--ledger)]"
-                          : "w-full flex items-center justify-between rounded px-2.5 py-2 text-left text-[var(--ink)] border border-transparent hover:bg-[var(--surface)]"
+                          ? "w-full min-h-[44px] lg:min-h-0 flex items-center justify-between rounded px-2.5 py-2 text-left font-medium bg-[var(--surface)] text-[var(--ink)] border border-[var(--ledger)]"
+                          : "w-full min-h-[44px] lg:min-h-0 flex items-center justify-between rounded px-2.5 py-2 text-left text-[var(--ink)] border border-transparent hover:bg-[var(--surface)]"
                       }
                     >
                       <span className="truncate pr-2">{variant.name}</span>
@@ -456,7 +456,7 @@ export function ProfilesWorkspace() {
               <button
                 type="submit"
                 disabled={saving || !name.trim()}
-                className="rounded bg-[var(--ledger)] px-3.5 py-2 text-[13px] font-medium text-[var(--ledger-ink)] disabled:opacity-50"
+                className="min-h-[44px] lg:min-h-0 rounded bg-[var(--ledger)] px-3.5 py-2 text-[15px] sm:text-[13px] font-medium text-[var(--ledger-ink)] disabled:opacity-50"
               >
                 {saving
                   ? "Saving..."
@@ -508,7 +508,7 @@ export function ProfilesWorkspace() {
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="e.g. Product & UX"
-                  className="w-full rounded border border-[var(--line)] bg-[var(--surface)] px-2.5 py-1.5 text-[13px] text-[var(--ink)]"
+                  className="w-full min-h-[44px] lg:min-h-0 rounded border border-[var(--line)] bg-[var(--surface)] px-2.5 py-1.5 text-[15px] sm:text-[13px] text-[var(--ink)]"
                 />
               </div>
 
@@ -525,7 +525,7 @@ export function ProfilesWorkspace() {
                   value={targetTitlesText}
                   onChange={(e) => setTargetTitlesText(e.target.value)}
                   placeholder="Product Designer, UI/UX Designer, UX Engineer"
-                  className="w-full rounded border border-[var(--line)] bg-[var(--surface)] px-2.5 py-1.5 text-[13px] text-[var(--ink)]"
+                  className="w-full min-h-[44px] lg:min-h-0 rounded border border-[var(--line)] bg-[var(--surface)] px-2.5 py-1.5 text-[15px] sm:text-[13px] text-[var(--ink)]"
                 />
               </div>
             </div>
@@ -543,7 +543,7 @@ export function ProfilesWorkspace() {
                 value={themesText}
                 onChange={(e) => setThemesText(e.target.value)}
                 placeholder="Research, product thinking, UX flows, design systems"
-                className="w-full rounded border border-[var(--line)] bg-[var(--surface)] px-2.5 py-1.5 text-[13px] text-[var(--ink)]"
+                className="w-full min-h-[44px] lg:min-h-0 rounded border border-[var(--line)] bg-[var(--surface)] px-2.5 py-1.5 text-[15px] sm:text-[13px] text-[var(--ink)]"
               />
             </div>
 
@@ -561,8 +561,8 @@ export function ProfilesWorkspace() {
                       onClick={() => toggleExcludeCategory(cat)}
                       className={
                         excluded
-                          ? "rounded border border-[var(--stale)] bg-[var(--paper)] px-2.5 py-1 text-[12px] font-medium text-[var(--stale)]"
-                          : "rounded border border-[var(--line)] bg-[var(--surface)] px-2.5 py-1 text-[12px] text-[var(--slate)] hover:text-[var(--ink)]"
+                          ? "min-h-[44px] lg:min-h-0 rounded border border-[var(--stale)] bg-[var(--paper)] px-3 py-1.5 lg:px-2.5 lg:py-1 text-[13px] lg:text-[12px] font-medium text-[var(--stale)]"
+                          : "min-h-[44px] lg:min-h-0 rounded border border-[var(--line)] bg-[var(--surface)] px-3 py-1.5 lg:px-2.5 lg:py-1 text-[13px] lg:text-[12px] text-[var(--slate)] hover:text-[var(--ink)]"
                       }
                     >
                       {cat}
@@ -579,22 +579,22 @@ export function ProfilesWorkspace() {
                 <p className="font-medium text-[var(--ink)]">
                   Role skill & project groups (combine any in this profile)
                 </p>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-2">
                   {roleGroups.map((grp) => (
                     <div
                       key={grp.key}
-                      className="flex items-center justify-between gap-2 border border-[var(--line)] bg-[var(--paper)] px-2.5 py-1.5"
+                      className="flex flex-col lg:flex-row lg:items-center justify-between gap-2 border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2 lg:py-1.5"
                     >
-                      <span className="text-[12px] font-medium text-[var(--ink)] truncate">
+                      <span className="text-[13px] lg:text-[12px] font-medium text-[var(--ink)] truncate">
                         {grp.label} ({grp.factIds.length})
                       </span>
-                      <div className="flex items-center gap-1 shrink-0">
+                      <div className="flex items-center gap-1.5 lg:gap-1 shrink-0">
                         <button
                           type="button"
                           onClick={() =>
                             applyGroupAction(grp.factIds, "emphasize")
                           }
-                          className="rounded border border-[var(--ledger)] bg-[var(--surface)] px-2 py-0.5 text-[11px] font-medium text-[var(--ledger)]"
+                          className="min-h-[44px] lg:min-h-0 rounded border border-[var(--ledger)] bg-[var(--surface)] px-2.5 lg:px-2 py-1 lg:py-0.5 text-[12px] lg:text-[11px] font-medium text-[var(--ledger)]"
                         >
                           Emphasize
                         </button>
@@ -603,7 +603,7 @@ export function ProfilesWorkspace() {
                           onClick={() =>
                             applyGroupAction(grp.factIds, "include")
                           }
-                          className="rounded border border-[var(--line)] bg-[var(--surface)] px-2 py-0.5 text-[11px] text-[var(--ink)]"
+                          className="min-h-[44px] lg:min-h-0 rounded border border-[var(--line)] bg-[var(--surface)] px-2.5 lg:px-2 py-1 lg:py-0.5 text-[12px] lg:text-[11px] text-[var(--ink)]"
                         >
                           Include
                         </button>
@@ -612,7 +612,7 @@ export function ProfilesWorkspace() {
                           onClick={() =>
                             applyGroupAction(grp.factIds, "exclude")
                           }
-                          className="rounded border border-[var(--stale)] bg-[var(--surface)] px-2 py-0.5 text-[11px] text-[var(--stale)]"
+                          className="min-h-[44px] lg:min-h-0 rounded border border-[var(--stale)] bg-[var(--surface)] px-2.5 lg:px-2 py-1 lg:py-0.5 text-[12px] lg:text-[11px] text-[var(--stale)]"
                         >
                           Exclude
                         </button>
@@ -638,7 +638,84 @@ export function ProfilesWorkspace() {
                 </span>
               </div>
 
-              <div className="overflow-x-auto border border-[var(--line)]">
+              {/* Mobile & tablet stacked cards (<1024px) */}
+              <div className="lg:hidden space-y-2.5">
+                {orderedVerified.map((fact) => {
+                  const empIdx = orderedFactIds.indexOf(fact.id);
+                  const isEmphasized = empIdx !== -1;
+                  const isExcluded =
+                    excludedFactIds.includes(fact.id) ||
+                    excludedCategories.includes(fact.category);
+                  return (
+                    <div
+                      key={fact.id}
+                      className="border border-[var(--line)] bg-[var(--surface)] p-3.5 space-y-2.5"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="text-[13px] font-medium text-[var(--slate)]">
+                            {fact.category}
+                          </div>
+                          <div className="text-[15px] text-[var(--ink)] break-words mt-0.5">
+                            {fact.value}
+                          </div>
+                        </div>
+                        <div className="shrink-0">
+                          <VerifiedStatusChip status={fact.verified_status} />
+                        </div>
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        {isEmphasized ? (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => moveEmphasized(fact.id, -1)}
+                              disabled={empIdx === 0}
+                              className="min-h-[44px] rounded border border-[var(--line)] bg-[var(--surface)] px-3 text-[13px] text-[var(--ink)] disabled:opacity-40"
+                            >
+                              Up
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => moveEmphasized(fact.id, 1)}
+                              disabled={empIdx === orderedFactIds.length - 1}
+                              className="min-h-[44px] rounded border border-[var(--line)] bg-[var(--surface)] px-3 text-[13px] text-[var(--ink)] disabled:opacity-40"
+                            >
+                              Down
+                            </button>
+                          </>
+                        ) : null}
+                        <button
+                          type="button"
+                          onClick={() => toggleEmphasize(fact.id)}
+                          className={
+                            isEmphasized
+                              ? "min-h-[44px] rounded border border-[var(--ledger)] bg-[var(--surface)] px-3 text-[13px] font-medium text-[var(--ledger)]"
+                              : "min-h-[44px] rounded border border-[var(--line)] bg-[var(--surface)] px-3 text-[13px] text-[var(--ink)]"
+                          }
+                        >
+                          {isEmphasized ? "Emphasized" : "Emphasize"}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => toggleExcludeFact(fact.id)}
+                          className={
+                            isExcluded
+                              ? "min-h-[44px] rounded border border-[var(--stale)] bg-[var(--surface)] px-3 text-[13px] font-medium text-[var(--stale)]"
+                              : "min-h-[44px] rounded border border-[var(--line)] bg-[var(--surface)] px-3 text-[13px] text-[var(--slate)]"
+                          }
+                        >
+                          {excludedFactIds.includes(fact.id)
+                            ? "Excluded"
+                            : "Exclude"}
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="hidden lg:block overflow-x-auto border border-[var(--line)]">
                 <table className="w-full border-collapse text-left text-[13px]">
                   <thead>
                     <tr className="border-b border-[var(--line)] bg-[var(--paper)] text-[var(--ink)]">
@@ -648,7 +725,10 @@ export function ProfilesWorkspace() {
                       <th scope="col" className="px-3 py-2 font-medium">
                         Verified claim
                       </th>
-                      <th scope="col" className="px-3 py-2 font-medium">
+                      <th
+                        scope="col"
+                        className="hidden lg:table-cell px-3 py-2 font-medium"
+                      >
                         Status
                       </th>
                       <th
@@ -724,7 +804,7 @@ export function ProfilesWorkspace() {
                                 </span>
                               ) : null}
                             </td>
-                            <td className="px-3 py-2 align-top whitespace-nowrap">
+                            <td className="hidden lg:table-cell px-3 py-2 align-top whitespace-nowrap">
                               <VerifiedStatusChip
                                 status={fact.verified_status}
                               />
@@ -795,7 +875,7 @@ export function ProfilesWorkspace() {
         {/* Right zone: Guard rail, version metadata, delete */}
         <aside
           aria-label="Variant details"
-          className="bg-[var(--surface)] border-l border-[var(--line)] p-5 flex flex-col justify-between gap-6"
+          className="sm:col-span-2 lg:col-span-1 bg-[var(--surface)] border-t lg:border-t-0 lg:border-l border-[var(--line)] p-5 flex flex-col justify-between gap-6"
           style={{ boxShadow: "var(--shadow-sm)" }}
         >
           <div className="space-y-4 text-[13px]">

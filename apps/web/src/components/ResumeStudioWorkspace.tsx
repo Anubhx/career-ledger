@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 
 import { AppShell } from "@/components/AppShell";
 import { HeroKpiRow } from "@/components/HeroKpiRow";
+import { MobileDetailSheet } from "@/components/MobileSheets";
 import {
   type ProfileVariant,
   type ResumeGenerateResponse,
@@ -29,6 +30,7 @@ export function ResumeStudioWorkspace() {
   const [generating, setGenerating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<ResumeGenerateResponse | null>(null);
+  const [validationSheetOpen, setValidationSheetOpen] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -86,17 +88,118 @@ export function ResumeStudioWorkspace() {
     }
   }
 
+  const validationContent = !result ? (
+    <p className="text-[15px] lg:text-[13px] text-[var(--slate)]">
+      Paste a job description and generate a resume to inspect deterministic
+      claim validation, PDF text extraction, and file checksums.
+    </p>
+  ) : (
+    <div className="space-y-4 text-[15px] lg:text-[13px]">
+      <dl className="space-y-2.5 border-b border-[var(--line)] pb-3">
+        <div>
+          <dt className="text-[var(--slate)]">Claim validator</dt>
+          <dd
+            className={
+              result.validation.passed
+                ? "mt-0.5 font-medium text-[var(--verified)]"
+                : "mt-0.5 font-medium text-[var(--stale)]"
+            }
+          >
+            {result.validation.passed
+              ? `Passed (${result.validation.checked_claims} claims checked)`
+              : "Failed"}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-[var(--slate)]">Model engine</dt>
+          <dd
+            className="mt-0.5 text-[12px] text-[var(--ink)]"
+            style={{ fontFamily: "var(--font-mono)" }}
+          >
+            {result.resumes[0]?.model_used ?? "deterministic"}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-[var(--slate)]">Traced career_facts</dt>
+          <dd className="mt-1">
+            <details className="border border-[var(--line)] bg-[var(--paper)] px-2.5 py-1.5">
+              <summary className="cursor-pointer min-h-[44px] lg:min-h-0 flex items-center text-[13px] lg:text-[12px] font-medium text-[var(--ledger)]">
+                View traced facts ({result.validation.traced_fact_ids.length})
+              </summary>
+              <div
+                className="mt-1.5 text-[11px] text-[var(--slate)] break-words"
+                style={{ fontFamily: "var(--font-mono)" }}
+              >
+                [{result.validation.traced_fact_ids.join(", ")}]
+              </div>
+            </details>
+          </dd>
+        </div>
+        {result.pdf_check ? (
+          <div>
+            <dt className="text-[var(--slate)]">PDF text extraction</dt>
+            <dd
+              className={
+                result.pdf_check.passed
+                  ? "mt-0.5 font-medium text-[var(--verified)]"
+                  : "mt-0.5 font-medium text-[var(--stale)]"
+              }
+            >
+              {result.pdf_check.passed
+                ? `Passed (${result.pdf_check.page_count ?? 1} page · ${result.pdf_check.extracted_char_count} chars)`
+                : `Failed (${result.pdf_check.page_count ?? "?"} pages · Missing: ${result.pdf_check.missing_tokens.join(", ")})`}
+            </dd>
+          </div>
+        ) : null}
+      </dl>
+
+      <div className="space-y-2">
+        <p className="font-medium text-[var(--ink)]">Generated files</p>
+        {result.resumes.map((r) => (
+          <div
+            key={r.id}
+            className="border border-[var(--line)] bg-[var(--surface)] p-2.5 space-y-1"
+          >
+            <div className="flex items-center justify-between">
+              <span className="font-medium uppercase text-[12px]">
+                {r.format} · v{r.version}
+              </span>
+              <a
+                href={getResumeDownloadUrl(r.id)}
+                className="min-h-[44px] lg:min-h-0 inline-flex items-center text-[13px] lg:text-[12px] font-medium text-[var(--ledger)] underline"
+              >
+                Download
+              </a>
+            </div>
+            <div
+              className="text-[11px] text-[var(--slate)] break-all"
+              style={{ fontFamily: "var(--font-mono)" }}
+            >
+              {r.file_path}
+            </div>
+            <div
+              className="text-[11px] text-[var(--slate)] break-all"
+              style={{ fontFamily: "var(--font-mono)" }}
+            >
+              sha256: {r.checksum.slice(0, 16)}...
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+
   return (
     <AppShell
       activeNav="studio"
       footerLabel="Every claim traced to user_verified career_facts"
     >
       {/* Three-zone workspace */}
-      <main className="grid flex-1 grid-cols-1 lg:grid-cols-[220px_1fr_320px]">
+      <main className="grid flex-1 grid-cols-1 sm:grid-cols-[195px_1fr] lg:grid-cols-[220px_1fr_320px]">
         {/* Left zone: Configuration & History */}
         <aside
           aria-label="Generation options"
-          className="border-b lg:border-b-0 lg:border-r border-[var(--line)] bg-[var(--paper)] p-5 space-y-5 text-[13px]"
+          className="border-b sm:border-b-0 sm:border-r border-[var(--line)] bg-[var(--paper)] p-4 lg:p-5 space-y-5 text-[15px] sm:text-[13px]"
         >
           <h2
             className="text-[15px] font-semibold text-[var(--ink)]"
@@ -116,7 +219,7 @@ export function ResumeStudioWorkspace() {
               id="studio-variant"
               value={selectedVariantId ?? ""}
               onChange={(e) => setSelectedVariantId(Number(e.target.value))}
-              className="w-full rounded border border-[var(--line)] bg-[var(--surface)] px-2.5 py-1.5 text-[13px] text-[var(--ink)]"
+              className="w-full min-h-[44px] lg:min-h-0 rounded border border-[var(--line)] bg-[var(--surface)] px-2.5 py-1.5 text-[15px] sm:text-[13px] text-[var(--ink)]"
             >
               {variants.map((v) => (
                 <option key={v.id} value={v.id}>
@@ -139,36 +242,39 @@ export function ResumeStudioWorkspace() {
               value={companyName}
               onChange={(e) => setCompanyName(e.target.value)}
               placeholder="e.g. Acme"
-              className="w-full rounded border border-[var(--line)] bg-[var(--surface)] px-2.5 py-1.5 text-[13px] text-[var(--ink)]"
+              className="w-full min-h-[44px] lg:min-h-0 rounded border border-[var(--line)] bg-[var(--surface)] px-2.5 py-1.5 text-[15px] sm:text-[13px] text-[var(--ink)]"
             />
           </div>
 
-          <div className="space-y-1.5">
+          <div className="space-y-1">
             <p className="font-medium text-[var(--ink)]">Export formats</p>
-            <label className="flex items-center gap-2 text-[var(--ink)]">
+            <label className="min-h-[44px] lg:min-h-0 flex items-center gap-2 text-[var(--ink)]">
               <input
                 type="checkbox"
                 checked={includeDocx}
                 onChange={(e) => setIncludeDocx(e.target.checked)}
+                className="h-4 w-4"
               />
               DOCX (ATS one-column)
             </label>
-            <label className="flex items-center gap-2 text-[var(--ink)]">
+            <label className="min-h-[44px] lg:min-h-0 flex items-center gap-2 text-[var(--ink)]">
               <input
                 type="checkbox"
                 checked={includePdf}
                 onChange={(e) => setIncludePdf(e.target.checked)}
+                className="h-4 w-4"
               />
               PDF (selectable text)
             </label>
           </div>
 
           <div className="border-t border-[var(--line)] pt-3">
-            <label className="flex items-center gap-2 text-[var(--ink)]">
+            <label className="min-h-[44px] lg:min-h-0 flex items-center gap-2 text-[var(--ink)]">
               <input
                 type="checkbox"
                 checked={useAiRewrite}
                 onChange={(e) => setUseAiRewrite(e.target.checked)}
+                className="h-4 w-4"
               />
               Controlled AI tailoring (Gemini / Ollama)
             </label>
@@ -235,17 +341,26 @@ export function ResumeStudioWorkspace() {
                   Career Library facts.
                 </p>
               </div>
-              <button
-                type="submit"
-                disabled={
-                  generating ||
-                  selectedVariantId === null ||
-                  jobDescription.trim().length < 10
-                }
-                className="rounded bg-[var(--ledger)] px-3.5 py-2 text-[13px] font-medium text-[var(--ledger-ink)] disabled:opacity-50"
-              >
-                {generating ? "Generating..." : "Generate resume"}
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setValidationSheetOpen(true)}
+                  className="lg:hidden min-h-[44px] rounded border border-[var(--line)] bg-[var(--surface)] px-3.5 py-2 text-[15px] sm:text-[13px] font-medium text-[var(--ink)]"
+                >
+                  Claim Validation
+                </button>
+                <button
+                  type="submit"
+                  disabled={
+                    generating ||
+                    selectedVariantId === null ||
+                    jobDescription.trim().length < 10
+                  }
+                  className="min-h-[44px] lg:min-h-0 rounded bg-[var(--ledger)] px-3.5 py-2 text-[15px] sm:text-[13px] font-medium text-[var(--ledger-ink)] disabled:opacity-50"
+                >
+                  {generating ? "Generating..." : "Generate resume"}
+                </button>
+              </div>
             </div>
 
             <HeroKpiRow
@@ -391,10 +506,10 @@ export function ResumeStudioWorkspace() {
           ) : null}
         </section>
 
-        {/* Right zone: Validation & Provenance */}
+        {/* Right zone: Validation & Provenance (desktop only) */}
         <aside
           aria-label="Validation and provenance"
-          className="bg-[var(--surface)] border-l border-[var(--line)] p-5 space-y-4 text-[13px]"
+          className="hidden lg:block bg-[var(--surface)] border-l border-[var(--line)] p-5 space-y-4 text-[13px]"
           style={{ boxShadow: "var(--shadow-sm)" }}
         >
           <h2
@@ -403,115 +518,18 @@ export function ResumeStudioWorkspace() {
           >
             Claim Validation
           </h2>
-
-          {!result ? (
-            <p className="text-[var(--slate)]">
-              Paste a job description and generate a resume to inspect
-              deterministic claim validation, PDF text extraction, and file
-              checksums.
-            </p>
-          ) : (
-            <div className="space-y-4">
-              <dl className="space-y-2.5 border-b border-[var(--line)] pb-3">
-                <div>
-                  <dt className="text-[var(--slate)]">Claim validator</dt>
-                  <dd
-                    className={
-                      result.validation.passed
-                        ? "mt-0.5 font-medium text-[var(--verified)]"
-                        : "mt-0.5 font-medium text-[var(--stale)]"
-                    }
-                  >
-                    {result.validation.passed
-                      ? `Passed (${result.validation.checked_claims} claims checked)`
-                      : "Failed"}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-[var(--slate)]">Model engine</dt>
-                  <dd
-                    className="mt-0.5 text-[12px] text-[var(--ink)]"
-                    style={{ fontFamily: "var(--font-mono)" }}
-                  >
-                    {result.resumes[0]?.model_used ?? "deterministic"}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-[var(--slate)]">Traced career_facts</dt>
-                  <dd className="mt-1">
-                    <details className="border border-[var(--line)] bg-[var(--paper)] px-2.5 py-1.5">
-                      <summary className="cursor-pointer text-[12px] font-medium text-[var(--ledger)]">
-                        View traced facts (
-                        {result.validation.traced_fact_ids.length})
-                      </summary>
-                      <div
-                        className="mt-1.5 text-[11px] text-[var(--slate)] break-words"
-                        style={{ fontFamily: "var(--font-mono)" }}
-                      >
-                        [{result.validation.traced_fact_ids.join(", ")}]
-                      </div>
-                    </details>
-                  </dd>
-                </div>
-                {result.pdf_check ? (
-                  <div>
-                    <dt className="text-[var(--slate)]">
-                      PDF text extraction
-                    </dt>
-                    <dd
-                      className={
-                        result.pdf_check.passed
-                          ? "mt-0.5 font-medium text-[var(--verified)]"
-                          : "mt-0.5 font-medium text-[var(--stale)]"
-                      }
-                    >
-                      {result.pdf_check.passed
-                        ? `Passed (${result.pdf_check.page_count ?? 1} page · ${result.pdf_check.extracted_char_count} chars)`
-                        : `Failed (${result.pdf_check.page_count ?? "?"} pages · Missing: ${result.pdf_check.missing_tokens.join(", ")})`}
-                    </dd>
-                  </div>
-                ) : null}
-              </dl>
-
-              <div className="space-y-2">
-                <p className="font-medium text-[var(--ink)]">
-                  Generated files
-                </p>
-                {result.resumes.map((r) => (
-                  <div
-                    key={r.id}
-                    className="border border-[var(--line)] bg-[var(--surface)] p-2.5 space-y-1"
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="font-medium uppercase text-[12px]">
-                        {r.format} · v{r.version}
-                      </span>
-                      <a
-                        href={getResumeDownloadUrl(r.id)}
-                        className="text-[12px] font-medium text-[var(--ledger)] underline"
-                      >
-                        Download
-                      </a>
-                    </div>
-                    <div
-                      className="text-[11px] text-[var(--slate)] break-all"
-                      style={{ fontFamily: "var(--font-mono)" }}
-                    >
-                      {r.file_path}
-                    </div>
-                    <div
-                      className="text-[11px] text-[var(--slate)] break-all"
-                      style={{ fontFamily: "var(--font-mono)" }}
-                    >
-                      sha256: {r.checksum.slice(0, 16)}...
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
+          {validationContent}
         </aside>
       </main>
+
+      <MobileDetailSheet
+        open={validationSheetOpen}
+        title="Claim Validation"
+        backLabel="Resume Studio"
+        onClose={() => setValidationSheetOpen(false)}
+      >
+        {validationContent}
+      </MobileDetailSheet>
     </AppShell>
   );
 }

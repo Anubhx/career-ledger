@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 
 import { AppShell } from "@/components/AppShell";
 import { HeroKpiRow } from "@/components/HeroKpiRow";
+import { MobileDetailSheet } from "@/components/MobileSheets";
 import {
   type AnswerFieldClass,
   type ApplicationAnswerRecord,
@@ -43,6 +44,7 @@ export function ApplicationsWorkspace() {
   const [confirmationRef, setConfirmationRef] = useState("");
 
   const [saving, setSaving] = useState(false);
+  const [gateSheetOpen, setGateSheetOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -186,16 +188,105 @@ export function ApplicationsWorkspace() {
   const totalAnswers = activeApp ? activeApp.answers.length : 0;
   const pendingCount = Math.max(0, totalAnswers - approvedCount);
 
+  const approvalGateContent = !activeApp ? (
+    <p className="text-[15px] lg:text-[13px] text-[var(--slate)]">
+      Select an application packet to review readiness and trigger the explicit
+      approval checkpoint.
+    </p>
+  ) : (
+    <div className="space-y-4 text-[15px] lg:text-[13px]">
+      <dl className="space-y-2 border-b border-[var(--line)] pb-3">
+        <div>
+          <dt className="text-[var(--slate)]">Packet status</dt>
+          <dd className="mt-0.5 font-medium text-[var(--ink)]">
+            {activeApp.status}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-[var(--slate)]">Answers approved</dt>
+          <dd className="mt-0.5 font-medium text-[var(--ink)]">
+            {approvedCount} of {activeApp.answers.length}
+          </dd>
+        </div>
+        {activeApp.confirmation_ref ? (
+          <div>
+            <dt className="text-[var(--slate)]">Confirmation ref</dt>
+            <dd
+              className="mt-0.5 text-[12px] text-[var(--verified)]"
+              style={{ fontFamily: "var(--font-mono)" }}
+            >
+              {activeApp.confirmation_ref}
+            </dd>
+          </div>
+        ) : null}
+      </dl>
+
+      {/* Distinct, deliberate Approval Gate control */}
+      <div className="border-2 border-[var(--ledger)] bg-[var(--surface)] p-4 space-y-3">
+        <p className="font-semibold text-[var(--ink)]">
+          Human approval checkpoint
+        </p>
+        <p className="text-[13px] lg:text-[12px] text-[var(--slate)]">
+          All screening, salary, legal, and demographic answers must be
+          individually approved before this packet is marked ready for manual
+          submission.
+        </p>
+        <button
+          type="button"
+          disabled={
+            saving ||
+            !activeApp.all_answers_approved ||
+            activeApp.status === "USER_SUBMITTED"
+          }
+          onClick={handleApprovalGate}
+          className="w-full min-h-[48px] rounded border-2 border-[var(--ledger)] bg-[var(--ledger)] px-4 py-3 text-[15px] lg:text-[14px] font-semibold text-[var(--ledger-ink)] disabled:opacity-45"
+        >
+          Approve application
+        </button>
+      </div>
+
+      {activeApp.status === "READY_FOR_REVIEW" ? (
+        <form
+          onSubmit={handleMarkSubmitted}
+          className="border border-[var(--line)] bg-[var(--surface)] p-3 space-y-2"
+        >
+          <label
+            htmlFor="conf-ref"
+            className="block font-medium text-[var(--ink)]"
+          >
+            Record manual submission reference
+          </label>
+          <input
+            id="conf-ref"
+            type="text"
+            required
+            value={confirmationRef}
+            onChange={(e) => setConfirmationRef(e.target.value)}
+            placeholder="Confirmation ID or email ref"
+            className="w-full min-h-[44px] lg:min-h-0 rounded border border-[var(--line)] bg-[var(--paper)] px-2.5 py-1.5 text-[15px] lg:text-[13px]"
+          />
+          <button
+            type="submit"
+            disabled={saving}
+            className="w-full min-h-[44px] lg:min-h-0 rounded border border-[var(--verified)] bg-[var(--surface)] px-3 py-1.5 text-[13px] lg:text-[12px] font-medium text-[var(--verified)]"
+          >
+            Confirm submitted
+          </button>
+        </form>
+      ) : null}
+    </div>
+  );
+
   return (
     <AppShell
       activeNav="apps"
       footerLabel="No automated final submission without explicit approval"
     >
-      <main className="grid flex-1 grid-cols-1 lg:grid-cols-[220px_1fr_320px]">
+      <main className="grid flex-1 grid-cols-1 sm:grid-cols-[195px_1fr] lg:grid-cols-[220px_1fr_320px]">
         {/* Left zone: Application packets */}
         <aside
           aria-label="Application packets"
-          className="border-b lg:border-b-0 lg:border-r border-[var(--line)] bg-[var(--paper)] p-5 space-y-4 text-[13px]"
+          className="border-b sm:border-b-0 sm:border-r border-[var(--line)] bg-[var(--paper)] p-4 lg:p-5 space-y-4 text-[15px] sm:text-[13px]"
         >
           <div className="flex items-center justify-between gap-2">
             <h2
@@ -207,7 +298,7 @@ export function ApplicationsWorkspace() {
             <button
               type="button"
               onClick={() => setShowNewForm((prev) => !prev)}
-              className="rounded border border-[var(--line)] bg-[var(--surface)] px-2.5 py-1 text-[12px] font-medium text-[var(--ink)] hover:border-[var(--ledger)]"
+              className="min-h-[44px] lg:min-h-0 rounded border border-[var(--line)] bg-[var(--surface)] px-3 py-1.5 lg:px-2.5 lg:py-1 text-[13px] lg:text-[12px] font-medium text-[var(--ink)] hover:border-[var(--ledger)]"
             >
               {showNewForm ? "Close" : "New packet"}
             </button>
@@ -224,8 +315,8 @@ export function ApplicationsWorkspace() {
                     onClick={() => setSelectedAppId(app.id)}
                     className={
                       active
-                        ? "w-full text-left rounded border border-[var(--ledger)] bg-[var(--surface)] px-2.5 py-2"
-                        : "w-full text-left rounded border border-transparent px-2.5 py-2 hover:bg-[var(--surface)]"
+                        ? "w-full min-h-[44px] text-left rounded border border-[var(--ledger)] bg-[var(--surface)] px-2.5 py-2"
+                        : "w-full min-h-[44px] text-left rounded border border-transparent px-2.5 py-2 hover:bg-[var(--surface)]"
                     }
                   >
                     <div className="font-medium text-[var(--ink)] truncate">
@@ -246,18 +337,28 @@ export function ApplicationsWorkspace() {
           aria-labelledby="apps-heading"
           className="border-b lg:border-b-0 lg:border-r border-[var(--line)] bg-[var(--surface)] p-5 min-w-0 space-y-4"
         >
-          <div className="border-b border-[var(--line)] pb-3">
-            <h1
-              id="apps-heading"
-              className="text-[24px] leading-[1.25] font-semibold text-[var(--ink)]"
-              style={{ fontFamily: "var(--font-display)" }}
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--line)] pb-3">
+            <div>
+              <h1
+                id="apps-heading"
+                className="text-[24px] leading-[1.25] font-semibold text-[var(--ink)]"
+                style={{ fontFamily: "var(--font-display)" }}
+              >
+                Application Desk
+              </h1>
+              <p className="text-[15px] sm:text-[13px] text-[var(--slate)] mt-0.5 max-w-[70ch]">
+                Review evidence-grounded drafts, enter sensitive fields
+                directly, and approve every answer before marking the packet
+                ready.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setGateSheetOpen(true)}
+              className="lg:hidden min-h-[44px] rounded border-2 border-[var(--ledger)] bg-[var(--surface)] px-3.5 py-2 text-[15px] sm:text-[13px] font-semibold text-[var(--ledger)]"
             >
-              Application Desk
-            </h1>
-            <p className="text-[13px] text-[var(--slate)] mt-0.5 max-w-[70ch]">
-              Review evidence-grounded drafts, enter sensitive fields directly,
-              and approve every answer before marking the packet ready.
-            </p>
+              Approval Gate ({approvedCount}/{totalAnswers})
+            </button>
           </div>
 
           <HeroKpiRow
@@ -451,7 +552,7 @@ export function ApplicationsWorkspace() {
                         type="button"
                         disabled={saving}
                         onClick={() => handleSaveAnswer(ans, false)}
-                        className="rounded border border-[var(--line)] bg-[var(--surface)] px-2.5 py-1 text-[12px] text-[var(--ink)]"
+                        className="min-h-[44px] lg:min-h-0 rounded border border-[var(--line)] bg-[var(--surface)] px-3 py-1.5 lg:px-2.5 lg:py-1 text-[13px] lg:text-[12px] text-[var(--ink)]"
                       >
                         Save draft
                       </button>
@@ -463,8 +564,8 @@ export function ApplicationsWorkspace() {
                         }
                         className={
                           ans.user_approved
-                            ? "rounded border border-[var(--verified)] bg-[var(--surface)] px-2.5 py-1 text-[12px] font-medium text-[var(--verified)]"
-                            : "rounded border border-[var(--ledger)] bg-[var(--surface)] px-2.5 py-1 text-[12px] font-medium text-[var(--ledger)] disabled:opacity-40"
+                            ? "min-h-[44px] lg:min-h-0 rounded border border-[var(--verified)] bg-[var(--surface)] px-3 py-1.5 lg:px-2.5 lg:py-1 text-[13px] lg:text-[12px] font-medium text-[var(--verified)]"
+                            : "min-h-[44px] lg:min-h-0 rounded border border-[var(--ledger)] bg-[var(--surface)] px-3 py-1.5 lg:px-2.5 lg:py-1 text-[13px] lg:text-[12px] font-medium text-[var(--ledger)] disabled:opacity-40"
                         }
                       >
                         {ans.user_approved
@@ -479,10 +580,10 @@ export function ApplicationsWorkspace() {
           )}
         </section>
 
-        {/* Right zone: Deliberate Approval Gate */}
+        {/* Right zone: Deliberate Approval Gate (desktop only) */}
         <aside
           aria-label="Approval gate"
-          className="bg-[var(--surface)] border-l border-[var(--line)] p-5 flex flex-col justify-between gap-6 text-[13px]"
+          className="hidden lg:flex bg-[var(--surface)] border-l border-[var(--line)] p-5 flex-col justify-between gap-6 text-[13px]"
           style={{ boxShadow: "var(--shadow-sm)" }}
         >
           <div className="space-y-4">
@@ -492,98 +593,19 @@ export function ApplicationsWorkspace() {
             >
               Approval Gate
             </h2>
-
-            {!activeApp ? (
-              <p className="text-[var(--slate)]">
-                Select an application packet to review readiness and trigger
-                the explicit approval checkpoint.
-              </p>
-            ) : (
-              <>
-                <dl className="space-y-2 border-b border-[var(--line)] pb-3">
-                  <div>
-                    <dt className="text-[var(--slate)]">Packet status</dt>
-                    <dd className="mt-0.5 font-medium text-[var(--ink)]">
-                      {activeApp.status}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-[var(--slate)]">Answers approved</dt>
-                    <dd className="mt-0.5 font-medium text-[var(--ink)]">
-                      {approvedCount} of {activeApp.answers.length}
-                    </dd>
-                  </div>
-                  {activeApp.confirmation_ref ? (
-                    <div>
-                      <dt className="text-[var(--slate)]">Confirmation ref</dt>
-                      <dd
-                        className="mt-0.5 text-[12px] text-[var(--verified)]"
-                        style={{ fontFamily: "var(--font-mono)" }}
-                      >
-                        {activeApp.confirmation_ref}
-                      </dd>
-                    </div>
-                  ) : null}
-                </dl>
-
-                {/* Distinct, deliberate Approval Gate control */}
-                <div className="border-2 border-[var(--ledger)] bg-[var(--surface)] p-4 space-y-3">
-                  <p className="font-semibold text-[var(--ink)]">
-                    Human approval checkpoint
-                  </p>
-                  <p className="text-[12px] text-[var(--slate)]">
-                    All screening, salary, legal, and demographic answers must
-                    be individually approved before this packet is marked ready
-                    for manual submission.
-                  </p>
-                  <button
-                    type="button"
-                    disabled={
-                      saving ||
-                      !activeApp.all_answers_approved ||
-                      activeApp.status === "USER_SUBMITTED"
-                    }
-                    onClick={handleApprovalGate}
-                    className="w-full rounded border-2 border-[var(--ledger)] bg-[var(--ledger)] px-4 py-3 text-[14px] font-semibold text-[var(--ledger-ink)] disabled:opacity-45"
-                  >
-                    Approve application
-                  </button>
-                </div>
-
-                {activeApp.status === "READY_FOR_REVIEW" ? (
-                  <form
-                    onSubmit={handleMarkSubmitted}
-                    className="border border-[var(--line)] bg-[var(--surface)] p-3 space-y-2"
-                  >
-                    <label
-                      htmlFor="conf-ref"
-                      className="block font-medium text-[var(--ink)]"
-                    >
-                      Record manual submission reference
-                    </label>
-                    <input
-                      id="conf-ref"
-                      type="text"
-                      required
-                      value={confirmationRef}
-                      onChange={(e) => setConfirmationRef(e.target.value)}
-                      placeholder="Confirmation ID or email ref"
-                      className="w-full rounded border border-[var(--line)] bg-[var(--paper)] px-2.5 py-1.5"
-                    />
-                    <button
-                      type="submit"
-                      disabled={saving}
-                      className="w-full rounded border border-[var(--verified)] bg-[var(--surface)] px-3 py-1.5 text-[12px] font-medium text-[var(--verified)]"
-                    >
-                      Confirm submitted
-                    </button>
-                  </form>
-                ) : null}
-              </>
-            )}
+            {approvalGateContent}
           </div>
         </aside>
       </main>
+
+      <MobileDetailSheet
+        open={gateSheetOpen}
+        title="Approval Gate"
+        backLabel="Application Desk"
+        onClose={() => setGateSheetOpen(false)}
+      >
+        {approvalGateContent}
+      </MobileDetailSheet>
     </AppShell>
   );
 }

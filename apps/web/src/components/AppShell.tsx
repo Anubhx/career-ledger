@@ -102,12 +102,36 @@ export function AppShell({
   children: ReactNode;
 }) {
   return (
-    <div className="min-h-screen flex flex-col bg-[var(--paper)] text-[var(--ink)]">
-      <div className="flex flex-1 flex-col lg:flex-row">
-        {/* Left navigation sidebar (~220px) */}
+    <div className="min-h-screen flex flex-col bg-[var(--paper)] text-[var(--ink)] pb-16 sm:pb-0">
+      {/* Mobile top bar (<640px) */}
+      <header className="flex sm:hidden items-center justify-between border-b border-[var(--line)] bg-[var(--surface)] px-4 py-2.5">
+        <div className="flex items-center gap-2">
+          <svg
+            aria-hidden="true"
+            className="h-5 w-5 text-[var(--ledger)] shrink-0"
+            viewBox="0 0 20 20"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.75"
+          >
+            <rect x="3" y="2.5" width="14" height="15" rx="1.5" />
+            <path d="M6.5 7h7M6.5 10.5h7M6.5 14h4.5" />
+          </svg>
+          <span
+            className="text-[16px] font-semibold tracking-tight text-[var(--ink)]"
+            style={{ fontFamily: "var(--font-display)" }}
+          >
+            Career Ledger
+          </span>
+        </div>
+        <HealthBadge />
+      </header>
+
+      <div className="flex flex-1 flex-col sm:flex-row">
+        {/* Left navigation sidebar (tablet 640px+ & desktop 1024px+) */}
         <aside
           aria-label="Primary navigation"
-          className="flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-[var(--line)] bg-[var(--surface)] lg:w-[220px] lg:shrink-0"
+          className="hidden sm:flex sm:flex-col sm:justify-between border-r border-[var(--line)] bg-[var(--surface)] sm:w-[196px] lg:w-[220px] shrink-0"
         >
           <div>
             <div className="flex items-center gap-2.5 border-b border-[var(--line)] px-4 py-4">
@@ -130,7 +154,7 @@ export function AppShell({
               </span>
             </div>
 
-            <nav aria-label="Primary" className="flex lg:flex-col gap-0.5 p-2">
+            <nav aria-label="Primary" className="flex flex-col gap-0.5 p-2">
               {NAV_ITEMS.map((item) => {
                 const isActive = item.key === activeNav;
                 return (
@@ -140,8 +164,8 @@ export function AppShell({
                     aria-current={isActive ? "page" : undefined}
                     className={
                       isActive
-                        ? "flex items-center gap-2.5 rounded-r border-l-[3px] border-[var(--ledger)] bg-[var(--ledger)]/10 px-3 py-2 text-[13px] font-medium text-[var(--ink)]"
-                        : "flex items-center gap-2.5 rounded-r border-l-[3px] border-transparent px-3 py-2 text-[13px] font-medium text-[var(--slate)] hover:bg-[var(--paper)] hover:text-[var(--ink)]"
+                        ? "flex items-center gap-2.5 rounded-r border-l-[3px] border-[var(--ledger)] bg-[var(--ledger)]/10 px-3 min-h-[44px] lg:min-h-0 lg:py-2 text-[14px] lg:text-[13px] font-medium text-[var(--ink)]"
+                        : "flex items-center gap-2.5 rounded-r border-l-[3px] border-transparent px-3 min-h-[44px] lg:min-h-0 lg:py-2 text-[14px] lg:text-[13px] font-medium text-[var(--slate)] hover:bg-[var(--paper)] hover:text-[var(--ink)]"
                     }
                   >
                     <NavIcon itemKey={item.key} />
@@ -160,6 +184,31 @@ export function AppShell({
         {/* Main content area */}
         <div className="flex flex-1 flex-col min-w-0">{children}</div>
       </div>
+
+      {/* Mobile bottom tab bar (<640px) */}
+      <nav
+        aria-label="Mobile navigation"
+        className="sm:hidden fixed bottom-0 inset-x-0 z-30 grid grid-cols-5 border-t border-[var(--line)] bg-[var(--surface)]"
+      >
+        {NAV_ITEMS.map((item) => {
+          const isActive = item.key === activeNav;
+          return (
+            <Link
+              key={item.key}
+              href={item.href}
+              aria-current={isActive ? "page" : undefined}
+              className={
+                isActive
+                  ? "flex flex-col items-center justify-center gap-0.5 min-h-[52px] min-w-[44px] border-t-2 border-[var(--ledger)] bg-[var(--ledger)]/10 px-1 py-1.5 text-[11px] font-semibold text-[var(--ledger)]"
+                  : "flex flex-col items-center justify-center gap-0.5 min-h-[52px] min-w-[44px] border-t-2 border-transparent px-1 py-1.5 text-[11px] font-medium text-[var(--slate)]"
+              }
+            >
+              <NavIcon itemKey={item.key} />
+              <span>{item.label}</span>
+            </Link>
+          );
+        })}
+      </nav>
 
       <OpsStatusBar rightLabel={footerLabel} />
     </div>
