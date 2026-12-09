@@ -1,0 +1,107 @@
+{
+  "basics": {
+    "name": "Maya Lin",
+    "email": "maya.lin.demo@example.com",
+    "phone": "+1 555-014-8820",
+    "location": "Seattle, WA",
+    "website": "https://mayalin-demo.example.com",
+    "linkedin": "https://linkedin.com/in/maya-lin-demo",
+    "github": "https://github.com/maya-lin-demo",
+    "summary": "Product Designer and Systems Engineer building evidence-grounded workflows, accessible design systems, and local-first AI tools."
+  },
+  "work": [
+    {
+      "company": "Northstar Ledger Systems",
+      "role": "Product & Design Engineer",
+      "location": "Seattle, WA",
+      "start_date": "2024-02",
+      "end_date": "Present",
+      "highlights": [
+        "Built tokenized Figma and React component libraries audited to WCAG 2.1 AA across 3 internal consoles.",
+        "Implemented FastAPI document-validation pipelines with deterministic provenance checks."
+      ]
+    },
+    {
+      "company": "CivicGrid Labs",
+      "role": "Software Engineering Intern",
+      "location": "Remote",
+      "start_date": "2023-05",
+      "end_date": "2023-09",
+      "highlights": [
+        "Developed Python ETL ingestion adapters and SQLite caching for municipal transit schedules.",
+        "Wrote automated Playwright fixture suites covering form validation and keyboard accessibility."
+      ]
+    }
+  ],
+  "education": [
+    {
+      "institution": "Pacific Northwest University",
+      "degree": "B.S.",
+      "field": "Computer Science & Human-Centered Design",
+      "start_date": "2020-09",
+      "end_date": "2024-01"
+    }
+  ],
+  "skills": {
+    "product_uiux": [
+      "Figma",
+      "Design Systems",
+      "WCAG 2.1 AA Accessibility",
+      "Usability Testing",
+      "Information Architecture"
+    ],
+    "software_engineering": [
+      "Python",
+      "FastAPI",
+      "TypeScript",
+      "React",
+      "Next.js",
+      "SQLite",
+      "Playwright"
+    ],
+    "agentic_ai": [
+      "Structured Extraction",
+      "Deterministic Claim Validation",
+      "Local LLM Routing (Ollama)"
+    ]
+  },
+  "projects": [
+    {
+      "name": "LedgerUI — Accessible Audit Table Kit",
+      "category": "product_uiux",
+      "url": "https://github.com/maya-lin-demo/ledger-ui",
+      "keywords": ["Figma", "TypeScript", "WCAG 2.1 AA", "Design Tokens"],
+      "highlights": [
+        "Designed a keyboard-first, dense data table system with semantic status chips and zero shadow clutter.",
+        "Validated focus management and contrast ratios across light and dark modes."
+      ]
+    },
+    {
+      "name": "VeriFlow — Deterministic Document Pipeline",
+      "category": "agentic_ai",
+      "url": "https://github.com/maya-lin-demo/veriflow",
+      "keywords": ["Python", "FastAPI", "SQLite", "Pydantic"],
+      "highlights": [
+        "Built a schema-enforced extraction pipeline that traces every output claim to its source JSON path.",
+        "Added automated PDF text-extraction checks to verify ATS readability."
+      ]
+    },
+    {
+      "name": "TransitSync — Offline Schedule Indexer",
+      "category": "software_engineering",
+      "url": "https://github.com/maya-lin-demo/transitsync",
+      "keywords": ["Python", "SQLite", "Playwright", "REST APIs"],
+      "highlights": [
+        "Built idempotent ingestion queues with SQLite backup and tested restore verification.",
+        "Implemented fixture-based browser tests for offline fallback states."
+      ]
+    }
+  ],
+  "certifications": [
+    {
+      "name": "IAAP Certified Professional in Accessibility Core Competencies (CPACC)",
+      "issuer": "IAAP",
+      "date": "2024"
+    }
+  ]
+}

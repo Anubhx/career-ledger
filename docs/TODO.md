@@ -76,13 +76,13 @@ tests pass, and a short manual verification of the exit condition in `plan.md`.
 - [x] Weekly backup job + a tested restore (not just a tested backup)
 
 ## M9 — Portfolio Release
-- [ ] Seeded demo dataset (never your private personal records)
-- [ ] Architecture diagram + model-routing explanation
-- [ ] Data-provenance worked example
-- [ ] Browser automation policy gates documented
-- [ ] Test report (what's covered, what isn't)
-- [ ] Short demo video / screenshots
-- [ ] README rewritten for a public audience
+- [x] Seeded demo dataset (never your private personal records)
+- [x] Architecture diagram + model-routing explanation
+- [x] Data-provenance worked example
+- [x] Browser automation policy gates documented
+- [x] Test report (what's covered, what isn't)
+- [x] Short demo video / screenshots
+- [x] README rewritten for a public audience
 
 ## Ongoing, every milestone
 - [ ] No secrets in code, `.env` committed, or logs (keys, cookies, tokens, emails, phone numbers redacted)
