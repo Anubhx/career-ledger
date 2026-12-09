@@ -140,15 +140,13 @@ export function HeroParallaxFrame({ children }: { children: ReactNode }) {
     offset: ["start start", "end start"],
   });
 
-  const y = useTransform(scrollYProgress, [0, 1], [0, 44]);
-  const rotateX = useTransform(scrollYProgress, [0, 1], [5, 0]);
-  const scale = useTransform(scrollYProgress, [0, 1], [1, 0.98]);
+  const y = useTransform(scrollYProgress, [0, 1], [0, 32]);
 
   return (
     <LazyMotion features={loadFeatures}>
       <MotionConfig reducedMotion="user">
-        <div ref={ref} style={{ perspective: "1400px" }}>
-          <m.div style={{ y, rotateX, scale }}>{children}</m.div>
+        <div ref={ref}>
+          <m.div style={{ y }}>{children}</m.div>
         </div>
       </MotionConfig>
     </LazyMotion>
