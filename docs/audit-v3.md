@@ -9,20 +9,33 @@ API were single local requests, all on 127.0.0.1.
 | # | Problem | Severity | Fix | State |
 |---|---|---|---|---|
 | D1 | Jobs: a score could appear under the wrong role profile, because the menu defaulted to the first one | High | Open on the profile that produced the score | Fixed |
-| D2 | API offline shows "0 User verified", as if the library were empty | High | Say it is not loaded, offer a retry | Fixed on Jobs. Career, Studio, Apps, Profiles to do |
-| D3 | Career: Status column clipped, source paths wrap to five lines | High | Claim, category, status. Paths move to the detail panel | To do |
+| D2 | API offline shows "0 User verified", as if the library were empty | High | Say it is not loaded, offer a retry | Fixed |
+| D3 | Career: Status column clipped, source paths wrap to five lines | High | Claim, category, status. Paths move to the detail panel | Fixed |
 | D4 | Text contrast as low as 2.6:1 (`ledger`, dark) and 3.0:1 (`review`, light) | High | New colour values | Fixed on all screens |
 | D5 | Jobs: the match result was squeezed into 320px, and the score breakdown was never shown | High | Wide detail area with evidence threads and breakdown | Fixed |
-| D6 | Four equal KPI cards on each screen, often showing zeros | Medium | One summary sentence | Fixed on Jobs. Others to do |
-| D7 | Permanent filter column takes a third of the width on tablets | Medium | Toolbar | Fixed on Jobs. Career to do |
-| D8 | Raw values such as `manual_only` and `PREPARING` | Medium | Plain words | Fixed on Jobs. Others to do |
+| D6 | Four equal KPI cards on each screen, often showing zeros | Medium | One summary sentence | Fixed |
+| D7 | Permanent filter column takes a third of the width on tablets | Medium | Toolbar | Fixed |
+| D8 | Raw values such as `manual_only` and `PREPARING` | Medium | Plain words | Fixed |
 | D9 | "Worker: ok" even when no worker had ever run | Medium | Read the time of its last report | Fixed on all screens |
 | D10 | Fonts were declared but never loaded | Medium | `next/font` | Fixed on all screens |
-| D11 | Mobile sheets lack Escape and focus trapping | Medium | Native `<dialog>` | Fixed on Jobs. Others to do |
+| D11 | Mobile sheets lack Escape and focus trapping | Medium | Native `<dialog>` | Fixed |
 | D12 | Eligibility checks with no limit set, or needing you to confirm, were shown as passed | Medium | Separate "No limit set" and "Confirm" from "Clear" | Fixed |
 
 Already good: no sideways scrolling at any size, no console errors, colours
 from tokens, a bottom tab bar on phones, a distinct approval gate.
+
+## Second critique, after all screens
+
+| # | Still not right | Severity | Suggested fix |
+|---|---|---|---|
+| R1 | Profiles lists every verified fact with no search or grouping, so it is very long | Medium | Search, or group by job and project |
+| R2 | The ink is strong for the first seconds after a screen opens | Low | Start with a smaller burst |
+| R3 | Long job names make the list in Application Desk tall | Low | Show company first, title in two lines |
+| R4 | Career leaves a large empty detail panel until a fact is chosen | Low | Select the first fact that needs review |
+
+Checked on all five screens at 1440px in light and dark, and at 768px and 375px
+in light: no sideways scroll, no console errors, no text under 4.5:1 among the
+text sampled, and an offline message instead of an empty screen.
 
 ## Security findings
 
@@ -72,6 +85,7 @@ rebinding attack needs to let a website read career data. Fix: allow only
 - gitleaks and semgrep, which are not installed
 - Hosting, DNS and email. The app runs locally
 - Screen readers. Labels and keyboard use were checked, not a real reader
+- Safari, Firefox and a real phone
 
 `website-builder` is a WordPress skill. Only its general rules were used: one
 main heading, one main action, short forms, a phone check.
