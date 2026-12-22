@@ -154,3 +154,13 @@ export function filterJobs(jobs: JobRecord[], query: string, status: string): Jo
         ))
   );
 }
+
+/** How sure we are of a career fact. */
+export const FACT_STATUS: Record<string, { label: string; tone: Tone }> = {
+  user_verified: { label: "Verified", tone: "good" },
+  needs_review: { label: "Needs review", tone: "you" },
+  imported: { label: "Not verified yet", tone: "you" },
+  rejected: { label: "Rejected", tone: "bad" },
+  stale: { label: "Out of date", tone: "quiet" },
+};
+export const factStatus = (status: string) => FACT_STATUS[status] ?? { label: sentence(status), tone: "quiet" as Tone };

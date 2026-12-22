@@ -129,7 +129,7 @@
 .sheet-full { inset: 0; width: 100vw; height: 100dvh; }
 @keyframes sheet-in { from { transform: translateX(32px); opacity: 0; } }
 
-/* ---- Glass: only on a screen whose shell carries data-glass. Very pale, the hero's ink behind ---- */
+/* ---- Glass: wherever the shell carries data-glass. Very pale, the hero's ink behind ---- */
 [data-glass] {
   position: relative;
   isolation: isolate;
@@ -174,7 +174,7 @@
 :root:has([data-glass]) .btn:active:not(:disabled) { transform: scale(0.96); }
 :root:has([data-glass]) .field { border-radius: 999px; background-color: color-mix(in srgb, var(--surface) 75%, transparent); }
 :root:has([data-glass]) textarea.field { border-radius: 16px; }
-:root:has([data-glass]) .job-row { border-radius: 14px; }
+:root:has([data-glass]) .row { border-radius: 14px; }
 @keyframes pane-rise { from { opacity: 0; transform: translateY(14px); } }
 
 @media (prefers-reduced-transparency: reduce) {

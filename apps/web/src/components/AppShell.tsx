@@ -40,12 +40,9 @@ export function AppShell({
   footerLabel: string;
   children: ReactNode;
 }) {
-  // Glass is on one screen until its design is approved
-  const glass = activeNav === "jobs";
-
   return (
-    <div data-glass={glass || undefined} className="flex min-h-dvh flex-col bg-paper pb-16 text-ink sm:pb-0">
-      {glass ? <FluidBackdrop /> : null}
+    <div data-glass className="flex min-h-dvh flex-col bg-paper pb-16 text-ink sm:pb-0">
+      <FluidBackdrop />
       <a
         href="#content"
         className="fixed top-2 left-2 z-50 -translate-y-20 rounded-control bg-ledger px-3 py-2 text-ui font-medium text-ledger-ink focus:translate-y-0"

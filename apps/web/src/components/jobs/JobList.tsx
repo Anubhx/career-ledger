@@ -47,14 +47,14 @@ export function JobList({
                         layoutId="job-marker"
                         aria-hidden="true"
                         transition={{ type: "spring", stiffness: 420, damping: 38 }}
-                        className="job-row absolute inset-0 hidden rounded-control bg-ledger-soft lg:block"
+                        className="row absolute inset-0 hidden rounded-control bg-ledger-soft lg:block"
                       />
                     ) : null}
                     <button
                       type="button"
                       aria-current={active ? "true" : undefined}
                       onClick={() => onOpen(job.id)}
-                      className="job-row group relative grid w-full grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 gap-y-1 rounded-control px-3 py-3 text-left"
+                      className="row group relative grid w-full grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 gap-y-1 rounded-control px-3 py-3 text-left"
                     >
                       <span className="text-body leading-snug font-medium decoration-line-strong underline-offset-3 group-hover:underline lg:text-ui">
                         {job.title}

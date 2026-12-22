@@ -2,11 +2,13 @@
 
 import { useState } from "react";
 
-import { MappingStatusChip } from "@/components/StatusChip";
+import { Button, Status, field } from "@/components/ui/controls";
 import type {
   CommitMappingDecision,
   ImportPreviewResponse,
 } from "@/lib/api";
+import { sentence, type Tone } from "@/lib/jobLabels";
+import { cn } from "@/lib/utils";
 
 const CATEGORIES = [
   "identity",
@@ -19,6 +21,13 @@ const CATEGORIES = [
   "award",
   "publication",
 ];
+
+const MAPPING: Record<string, { label: string; tone: Tone }> = {
+  mapped: { label: "Ready", tone: "good" },
+  duplicate: { label: "Already saved", tone: "quiet" },
+  conflict: { label: "Disagrees", tone: "you" },
+  unresolved: { label: "Needs a category", tone: "you" },
+};
 
 interface EditableRow {
   source_path: string;
@@ -81,181 +90,94 @@ export function MappingPreviewTable({
     await onCommit(decisions);
   }
 
+  const counts = [
+    `${preview.total_fields} fields`,
+    `${preview.mapped_count} ready`,
+    preview.unresolved_count > 0 && `${preview.unresolved_count} need a category`,
+    preview.conflict_count > 0 && `${preview.conflict_count} disagree with saved facts`,
+    preview.duplicate_count > 0 && `${preview.duplicate_count} already saved`,
+  ].filter(Boolean);
+
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--line)] pb-3">
-        <div>
-          <h2
-            className="text-[18px] font-semibold text-[var(--ink)]"
-            style={{ fontFamily: "var(--font-display)" }}
-          >
-            Mapping preview
-          </h2>
-          <p className="text-[13px] text-[var(--slate)] mt-0.5 max-w-[70ch]">
-            Original file was copied read-only to{" "}
-            <span
-              className="text-[12px] text-[var(--ink)]"
-              style={{ fontFamily: "var(--font-mono)" }}
-            >
-              {preview.staged_file}
-            </span>
-            . Assign canonical fields to unresolved rows or leave them skipped
-            before committing.
+    <section className="pane space-y-4 p-4 sm:p-6">
+      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-line pb-3">
+        <div className="min-w-0">
+          <h2 className="font-display text-title font-semibold">Check before saving</h2>
+          <p className="mt-0.5 text-ui text-slate">{counts.join(", ")}. Rows set to skip are not saved.</p>
+          <p className="mt-0.5 text-caption text-slate">
+            A read-only copy of the file is at <span className="font-mono break-all">{preview.staged_file}</span>
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={onCancel}
-            disabled={submitting}
-            className="rounded border border-[var(--line)] bg-[var(--surface)] px-3 py-1.5 text-[13px] font-medium text-[var(--ink)] hover:bg-[var(--paper)]"
-          >
+          <Button onClick={onCancel} disabled={submitting}>
             Cancel
-          </button>
-          <button
-            type="button"
-            onClick={handleCommit}
-            disabled={submitting || commitCount === 0}
-            className="rounded bg-[var(--ledger)] px-3.5 py-1.5 text-[13px] font-medium text-[var(--ledger-ink)] disabled:opacity-50"
-          >
-            {submitting
-              ? "Committing..."
-              : `Commit ${commitCount} entries`}
-          </button>
+          </Button>
+          <Button variant="primary" onClick={handleCommit} busy={submitting} disabled={commitCount === 0}>
+            Save {commitCount} {commitCount === 1 ? "fact" : "facts"}
+          </Button>
         </div>
       </div>
 
-      <div className="flex flex-wrap gap-6 text-[13px] text-[var(--slate)]">
-        <span>Total fields: {preview.total_fields}</span>
-        <span>Mapped: {preview.mapped_count}</span>
-        <span className="text-[var(--review)] font-medium">
-          Unresolved: {preview.unresolved_count}
-        </span>
-        <span className="text-[var(--review)] font-medium">
-          Conflicts: {preview.conflict_count}
-        </span>
-        <span>Duplicates: {preview.duplicate_count}</span>
-      </div>
-
-      <div className="overflow-x-auto border border-[var(--line)]">
-        <table className="w-full border-collapse text-left text-[13px]">
-          <thead>
-            <tr className="border-b border-[var(--line)] bg-[var(--paper)] text-[var(--ink)]">
-              <th scope="col" className="px-3 py-2 font-medium">
-                Source path
-              </th>
-              <th scope="col" className="px-3 py-2 font-medium">
-                Value
-              </th>
-              <th scope="col" className="px-3 py-2 font-medium">
-                Canonical category
-              </th>
-              <th scope="col" className="px-3 py-2 font-medium">
-                Canonical key
-              </th>
-              <th scope="col" className="px-3 py-2 font-medium">
-                Status
-              </th>
-              <th scope="col" className="px-3 py-2 font-medium text-right">
-                Action
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row, idx) => {
-              const jsonFragment = row.source_path.split("#")[1] ?? row.source_path;
-              const isZebra = idx % 2 === 1;
-              return (
-                <tr
-                  key={row.source_path}
-                  className={
-                    isZebra
-                      ? "border-b border-[var(--line)] bg-[var(--paper)]"
-                      : "border-b border-[var(--line)] bg-[var(--surface)]"
-                  }
-                >
-                  <td
-                    className="px-3 py-2 align-top text-[12px] text-[var(--slate)] break-all max-w-[220px]"
-                    style={{ fontFamily: "var(--font-mono)" }}
-                  >
-                    {jsonFragment}
-                  </td>
-                  <td className="px-3 py-2 align-top text-[var(--ink)] max-w-[260px]">
-                    <div className="break-words">{row.value}</div>
-                    {row.mapping_status === "conflict" && row.existing_value ? (
-                      <div className="mt-1 text-[12px] text-[var(--review)]">
-                        Existing: {row.existing_value} (both preserved on commit)
-                      </div>
-                    ) : null}
-                  </td>
-                  <td className="px-3 py-2 align-top">
-                    <select
-                      aria-label={`Category for ${jsonFragment}`}
-                      value={row.category}
-                      onChange={(e) =>
-                        updateRow(idx, {
-                          category: e.target.value,
-                          action:
-                            e.target.value && row.canonical_key
-                              ? "commit"
-                              : row.action,
-                        })
-                      }
-                      className="w-full rounded border border-[var(--line)] bg-[var(--surface)] px-2 py-1 text-[13px] text-[var(--ink)]"
-                    >
-                      <option value="">Unresolved</option>
-                      {CATEGORIES.map((cat) => (
-                        <option key={cat} value={cat}>
-                          {cat}
-                        </option>
-                      ))}
-                    </select>
-                  </td>
-                  <td className="px-3 py-2 align-top">
-                    <input
-                      aria-label={`Canonical key for ${jsonFragment}`}
-                      type="text"
-                      value={row.canonical_key}
-                      placeholder="e.g. identity.github"
-                      onChange={(e) =>
-                        updateRow(idx, {
-                          canonical_key: e.target.value,
-                          action:
-                            row.category && e.target.value
-                              ? "commit"
-                              : row.action,
-                        })
-                      }
-                      className="w-full rounded border border-[var(--line)] bg-[var(--surface)] px-2 py-1 text-[12px] text-[var(--ink)]"
-                      style={{ fontFamily: "var(--font-mono)" }}
-                    />
-                  </td>
-                  <td className="px-3 py-2 align-top whitespace-nowrap">
-                    <MappingStatusChip status={row.mapping_status} />
-                  </td>
-                  <td className="px-3 py-2 align-top text-right whitespace-nowrap">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        updateRow(idx, {
-                          action: row.action === "commit" ? "skip" : "commit",
-                        })
-                      }
-                      className={
-                        row.action === "commit"
-                          ? "rounded border border-[var(--ledger)] px-2.5 py-1 text-[12px] font-medium text-[var(--ledger)] bg-[var(--surface)]"
-                          : "rounded border border-[var(--line)] px-2.5 py-1 text-[12px] font-medium text-[var(--slate)] bg-[var(--surface)]"
-                      }
-                    >
-                      {row.action === "commit" ? "Include" : "Skip"}
-                    </button>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-    </div>
+      <ul className="divide-y divide-line">
+        {rows.map((row, idx) => {
+          const fragment = row.source_path.split("#")[1] ?? row.source_path;
+          const status = MAPPING[row.mapping_status] ?? { label: sentence(row.mapping_status), tone: "quiet" as Tone };
+          return (
+            <li
+              key={row.source_path}
+              className="grid gap-x-4 gap-y-2 py-3 lg:grid-cols-[minmax(0,1fr)_11rem_14rem_9rem_6rem] lg:items-start"
+            >
+              <div className="min-w-0 text-ui">
+                <p className="break-words">{row.value}</p>
+                <p className="font-mono text-caption break-all text-slate">{fragment}</p>
+                {row.mapping_status === "conflict" && row.existing_value ? (
+                  <p className="text-caption text-review">Saved now: {row.existing_value}. Both are kept.</p>
+                ) : null}
+              </div>
+              <select
+                aria-label={`Category for ${fragment}`}
+                value={row.category}
+                onChange={(e) =>
+                  updateRow(idx, {
+                    category: e.target.value,
+                    action: e.target.value && row.canonical_key ? "commit" : row.action,
+                  })
+                }
+                className={field}
+              >
+                <option value="">Choose a category</option>
+                {CATEGORIES.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {sentence(cat)}
+                  </option>
+                ))}
+              </select>
+              <input
+                aria-label={`Key for ${fragment}`}
+                value={row.canonical_key}
+                placeholder="e.g. identity.github"
+                onChange={(e) =>
+                  updateRow(idx, {
+                    canonical_key: e.target.value,
+                    action: row.category && e.target.value ? "commit" : row.action,
+                  })
+                }
+                className={cn(field, "font-mono")}
+              />
+              <div className="lg:pt-2">
+                <Status tone={status.tone}>{status.label}</Status>
+              </div>
+              <Button
+                aria-pressed={row.action === "commit"}
+                variant={row.action === "commit" ? "secondary" : "quiet"}
+                onClick={() => updateRow(idx, { action: row.action === "commit" ? "skip" : "commit" })}
+              >
+                {row.action === "commit" ? "Include" : "Skip"}
+              </Button>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }
