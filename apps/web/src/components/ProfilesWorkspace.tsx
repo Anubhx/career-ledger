@@ -1,11 +1,13 @@
 "use client";
 
+import { Plus } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
 import { AppShell } from "@/components/AppShell";
-import { HeroKpiRow } from "@/components/HeroKpiRow";
-import { VerifiedStatusChip } from "@/components/StatusChip";
+import { Offline, Page, PageHeader } from "@/components/ui/Page";
+import { Segmented } from "@/components/ui/Segmented";
+import { Button, Notice, Skeleton, field } from "@/components/ui/controls";
 import {
   type CareerFact,
   type ProfileVariant,
@@ -15,6 +17,15 @@ import {
   fetchProfiles,
   updateProfile,
 } from "@/lib/api";
+import { factKind, sentence } from "@/lib/jobLabels";
+import { cn } from "@/lib/utils";
+
+type Mode = "emphasize" | "include" | "exclude";
+const MODES: { value: Mode; label: string }[] = [
+  { value: "emphasize", label: "Emphasize" },
+  { value: "include", label: "Include" },
+  { value: "exclude", label: "Exclude" },
+];
 
 const CATEGORIES = [
   "identity",
@@ -152,18 +163,6 @@ export function ProfilesWorkspace() {
       .map((f) => f.id);
   }
 
-  function toggleEmphasize(factId: number) {
-    const groupIds = getGroupFactIds(factId);
-    const groupSet = new Set(groupIds);
-    const isCurrentlyEmphasized = orderedFactIds.includes(factId);
-    setExcludedFactIds((prev) => prev.filter((id) => !groupSet.has(id)));
-    setOrderedFactIds((prev) =>
-      isCurrentlyEmphasized
-        ? prev.filter((id) => !groupSet.has(id))
-        : [...prev, ...groupIds.filter((id) => !prev.includes(id))]
-    );
-  }
-
   function moveEmphasized(factId: number, direction: -1 | 1) {
     setOrderedFactIds((prev) => {
       const idx = prev.indexOf(factId);
@@ -175,18 +174,6 @@ export function ProfilesWorkspace() {
       copy.splice(nextIdx, 0, item);
       return copy;
     });
-  }
-
-  function toggleExcludeFact(factId: number) {
-    const groupIds = getGroupFactIds(factId);
-    const groupSet = new Set(groupIds);
-    const isCurrentlyExcluded = excludedFactIds.includes(factId);
-    setOrderedFactIds((prev) => prev.filter((id) => !groupSet.has(id)));
-    setExcludedFactIds((prev) =>
-      isCurrentlyExcluded
-        ? prev.filter((id) => !groupSet.has(id))
-        : [...prev, ...groupIds.filter((id) => !prev.includes(id))]
-    );
   }
 
   function toggleExcludeCategory(cat: string) {
@@ -214,7 +201,7 @@ export function ProfilesWorkspace() {
     const formatGroup = (raw: string) =>
       raw
         .replace("product_uiux", "Product & UI/UX")
-        .replace("software_engineering", "Software Eng.")
+        .replace("software_engineering", "Software engineering")
         .replace("agentic_ai", "Agentic AI")
         .replace(/_/g, " ");
 
@@ -304,17 +291,17 @@ export function ProfilesWorkspace() {
       if (selectedId === "new") {
         const created = await createProfile(payload);
         await reloadAll(created.id);
-        setNotice(`Created profile variant "${created.name}" (v1).`);
+        setNotice(`Created ${created.name}.`);
       } else if (typeof selectedId === "number") {
         const updated = await updateProfile(selectedId, payload);
         await reloadAll(updated.id);
         setNotice(
-          `Saved "${updated.name}" (v${updated.version}).`
+          `Saved ${updated.name}, version ${updated.version}.`
         );
       }
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Failed to save profile variant."
+        err instanceof Error ? err.message : "The profile could not be saved."
       );
     } finally {
       setSaving(false);
@@ -336,10 +323,10 @@ export function ProfilesWorkspace() {
       } else {
         startNewVariant();
       }
-      setNotice("Deleted profile variant.");
+      setNotice("Profile deleted.");
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Failed to delete profile variant."
+        err instanceof Error ? err.message : "The profile could not be deleted."
       );
     } finally {
       setSaving(false);
@@ -369,598 +356,228 @@ export function ProfilesWorkspace() {
     }
   }
 
+  function modeOf(ids: number[]): Mode | null {
+    const emphasized = ids.filter((id) => orderedFactIds.includes(id)).length;
+    const excluded = ids.filter((id) => excludedFactIds.includes(id)).length;
+    if (ids.length > 0 && emphasized === ids.length) return "emphasize";
+    if (ids.length > 0 && excluded === ids.length) return "exclude";
+    return emphasized === 0 && excluded === 0 ? "include" : null;
+  }
+
+  const form = JSON.stringify([name.trim(), splitCsv(targetTitlesText), splitCsv(themesText), orderedFactIds, excludedFactIds, excludedCategories]);
+  const saved = activeVariant
+    ? JSON.stringify([
+        activeVariant.name,
+        activeVariant.target_titles,
+        activeVariant.emphasis.themes,
+        activeVariant.emphasis.ordered_fact_ids,
+        activeVariant.exclusions.excluded_fact_ids,
+        activeVariant.exclusions.excluded_categories,
+      ])
+    : null;
+  const unsaved = selectedId === "new" || (saved !== null && form !== saved);
+
   return (
-    <AppShell
-      activeNav="profiles"
-      footerLabel="Human approval required for all external submissions"
-    >
-      {/* Three-zone workspace */}
-      <main className="grid flex-1 grid-cols-1 sm:grid-cols-[185px_1fr] lg:grid-cols-[220px_1fr_300px]">
-        {/* Left zone: Variant list */}
-        <aside
-          aria-label="Role variants"
-          className="border-b sm:border-b-0 sm:border-r border-[var(--line)] bg-[var(--paper)] p-4 lg:p-5"
-        >
-          <div className="flex items-center justify-between gap-2 mb-4">
-            <h2
-              className="text-[15px] font-semibold text-[var(--ink)]"
-              style={{ fontFamily: "var(--font-display)" }}
-            >
-              Role Variants
-            </h2>
-            <button
-              type="button"
-              onClick={startNewVariant}
-              className="min-h-[44px] lg:min-h-0 rounded border border-[var(--line)] bg-[var(--surface)] px-3 py-1.5 lg:px-2.5 lg:py-1 text-[13px] lg:text-[12px] font-medium text-[var(--ink)] hover:border-[var(--ledger)]"
-            >
-              New variant
-            </button>
+    <AppShell activeNav="profiles" footerLabel="Profiles only reorder or leave out facts you have verified">
+      <Page>
+        <PageHeader
+          title="Role Profiles"
+          summary={
+            loading ? (
+              "Loading your profiles"
+            ) : error && variants.length === 0 && verifiedFacts.length === 0 ? (
+              "Not loaded"
+            ) : unsaved ? (
+              <span className="font-medium text-review">
+                {selectedId === "new" ? "This profile is not created yet" : `Changes to ${activeVariant?.name} are not saved`}
+              </span>
+            ) : (
+              "Choose what each kind of role should put first, and what to leave out."
+            )
+          }
+          actions={
+            loading ? null : (
+              <>
+                <Button onClick={startNewVariant}>
+                  <Plus aria-hidden="true" className="size-4" />
+                  New profile
+                </Button>
+                <Button type="submit" form="profile-form" variant="primary" busy={saving} disabled={!name.trim() || !unsaved}>
+                  {selectedId === "new" ? "Create profile" : "Save changes"}
+                </Button>
+              </>
+            )
+          }
+        />
+
+        {loading ? (
+          <div className="pane px-4 sm:px-6">
+            <Skeleton label="Loading role profiles" rows={5} />
           </div>
-
-          {loading ? (
-            <p className="text-[15px] sm:text-[13px] text-[var(--slate)]">
-              Loading variants...
-            </p>
-          ) : (
-            <ul className="space-y-1.5 text-[15px] sm:text-[13px]">
-              {variants.map((variant) => {
-                const active = variant.id === selectedId;
-                return (
-                  <li key={variant.id}>
-                    <button
-                      type="button"
-                      onClick={() => selectVariant(variant)}
-                      className={
-                        active
-                          ? "w-full min-h-[44px] lg:min-h-0 flex items-center justify-between rounded px-2.5 py-2 text-left font-medium bg-[var(--surface)] text-[var(--ink)] border border-[var(--ledger)]"
-                          : "w-full min-h-[44px] lg:min-h-0 flex items-center justify-between rounded px-2.5 py-2 text-left text-[var(--ink)] border border-transparent hover:bg-[var(--surface)]"
-                      }
-                    >
-                      <span className="truncate pr-2">{variant.name}</span>
-                      <span
-                        className="text-[11px] text-[var(--slate)] shrink-0"
-                        style={{ fontFamily: "var(--font-mono)" }}
-                      >
-                        v{variant.version}
-                      </span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </aside>
-
-        {/* Center zone: Variant editor & verified facts ordering table */}
-        <section
-          aria-labelledby="profiles-heading"
-          className="border-b lg:border-b-0 lg:border-r border-[var(--line)] bg-[var(--surface)] p-5 min-w-0"
-        >
-          <form onSubmit={handleSave} className="space-y-5">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--line)] pb-3">
-              <div>
-                <h1
-                  id="profiles-heading"
-                  className="text-[24px] leading-[1.25] font-semibold text-[var(--ink)]"
-                  style={{ fontFamily: "var(--font-display)" }}
-                >
-                  {selectedId === "new"
-                    ? "New Role Profile"
-                    : activeVariant?.name ?? "Role Profiles"}
-                </h1>
-                <p className="text-[13px] text-[var(--slate)] mt-0.5 max-w-[70ch]">
-                  Configure target titles, emphasis themes, and fact ordering
-                  using only verified entries from your Career Library.
-                </p>
-              </div>
-              <button
-                type="submit"
-                disabled={saving || !name.trim()}
-                className="min-h-[44px] lg:min-h-0 rounded bg-[var(--ledger)] px-3.5 py-2 text-[15px] sm:text-[13px] font-medium text-[var(--ledger-ink)] disabled:opacity-50"
-              >
-                {saving
-                  ? "Saving..."
-                  : selectedId === "new"
-                    ? "Create variant"
-                    : "Save variant"}
-              </button>
-            </div>
-
-            <HeroKpiRow
-              items={[
-                { label: "Role variants", value: variants.length },
-                { label: "Verified facts", value: verifiedFacts.length },
-                { label: "Emphasized", value: orderedFactIds.length },
-                { label: "Excluded", value: excludedFactIds.length },
-              ]}
-            />
-
-            {error ? (
-              <div
-                role="alert"
-                className="border border-[var(--stale)] bg-[var(--paper)] px-3 py-2 text-[13px] text-[var(--stale)]"
-              >
-                {error}
-              </div>
-            ) : null}
-
-            {notice ? (
-              <div
-                role="status"
-                className="border border-[var(--verified)] bg-[var(--paper)] px-3 py-2 text-[13px] text-[var(--verified)]"
-              >
-                {notice}
-              </div>
-            ) : null}
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-[13px]">
-              <div>
-                <label
-                  htmlFor="variant-name"
-                  className="block font-medium text-[var(--ink)] mb-1"
-                >
-                  Variant name
-                </label>
-                <input
-                  id="variant-name"
-                  type="text"
-                  required
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="e.g. Product & UX"
-                  className="w-full min-h-[44px] lg:min-h-0 rounded border border-[var(--line)] bg-[var(--surface)] px-2.5 py-1.5 text-[15px] sm:text-[13px] text-[var(--ink)]"
-                />
-              </div>
-
-              <div>
-                <label
-                  htmlFor="variant-titles"
-                  className="block font-medium text-[var(--ink)] mb-1"
-                >
-                  Target titles (comma-separated)
-                </label>
-                <input
-                  id="variant-titles"
-                  type="text"
-                  value={targetTitlesText}
-                  onChange={(e) => setTargetTitlesText(e.target.value)}
-                  placeholder="Product Designer, UI/UX Designer, UX Engineer"
-                  className="w-full min-h-[44px] lg:min-h-0 rounded border border-[var(--line)] bg-[var(--surface)] px-2.5 py-1.5 text-[15px] sm:text-[13px] text-[var(--ink)]"
-                />
-              </div>
-            </div>
-
-            <div className="text-[13px]">
-              <label
-                htmlFor="variant-themes"
-                className="block font-medium text-[var(--ink)] mb-1"
-              >
-                Emphasis themes (comma-separated)
-              </label>
-              <input
-                id="variant-themes"
-                type="text"
-                value={themesText}
-                onChange={(e) => setThemesText(e.target.value)}
-                placeholder="Research, product thinking, UX flows, design systems"
-                className="w-full min-h-[44px] lg:min-h-0 rounded border border-[var(--line)] bg-[var(--surface)] px-2.5 py-1.5 text-[15px] sm:text-[13px] text-[var(--ink)]"
-              />
-            </div>
-
-            <div className="text-[13px]">
-              <p className="font-medium text-[var(--ink)] mb-1.5">
-                Excluded categories
-              </p>
-              <div className="flex flex-wrap gap-2">
-                {CATEGORIES.map((cat) => {
-                  const excluded = excludedCategories.includes(cat);
-                  return (
-                    <button
-                      key={cat}
-                      type="button"
-                      onClick={() => toggleExcludeCategory(cat)}
-                      className={
-                        excluded
-                          ? "min-h-[44px] lg:min-h-0 rounded border border-[var(--stale)] bg-[var(--paper)] px-3 py-1.5 lg:px-2.5 lg:py-1 text-[13px] lg:text-[12px] font-medium text-[var(--stale)]"
-                          : "min-h-[44px] lg:min-h-0 rounded border border-[var(--line)] bg-[var(--surface)] px-3 py-1.5 lg:px-2.5 lg:py-1 text-[13px] lg:text-[12px] text-[var(--slate)] hover:text-[var(--ink)]"
-                      }
-                    >
-                      {cat}
-                      {excluded ? " (excluded)" : ""}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Role-based skill & project group combinator */}
-            {roleGroups.length > 0 ? (
-              <div className="space-y-2 border-t border-[var(--line)] pt-3 text-[13px]">
-                <p className="font-medium text-[var(--ink)]">
-                  Role skill & project groups (combine any in this profile)
-                </p>
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-2">
-                  {roleGroups.map((grp) => (
-                    <div
-                      key={grp.key}
-                      className="flex flex-col lg:flex-row lg:items-center justify-between gap-2 border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2 lg:py-1.5"
-                    >
-                      <span className="text-[13px] lg:text-[12px] font-medium text-[var(--ink)] truncate">
-                        {grp.label} ({grp.factIds.length})
-                      </span>
-                      <div className="flex items-center gap-1.5 lg:gap-1 shrink-0">
+        ) : error && variants.length === 0 && verifiedFacts.length === 0 ? (
+          <Offline what="profiles" onRetry={() => window.location.reload()} />
+        ) : (
+          <>
+            {error ? <Notice tone="bad" title={error} /> : null}
+            {notice ? <Notice tone="good" title={notice} /> : null}
+            <div className="grid flex-1 items-start gap-3 lg:grid-cols-[230px_minmax(0,1fr)]">
+              <nav aria-label="Profiles" className="pane p-2 lg:sticky lg:top-3">
+                <ul className="flex flex-wrap gap-1 lg:block">
+                  {variants.map((variant) => {
+                    const active = variant.id === selectedId;
+                    return (
+                      <li key={variant.id}>
                         <button
                           type="button"
-                          onClick={() =>
-                            applyGroupAction(grp.factIds, "emphasize")
-                          }
-                          className="min-h-[44px] lg:min-h-0 rounded border border-[var(--ledger)] bg-[var(--surface)] px-2.5 lg:px-2 py-1 lg:py-0.5 text-[12px] lg:text-[11px] font-medium text-[var(--ledger)]"
+                          aria-current={active ? "true" : undefined}
+                          onClick={() => selectVariant(variant)}
+                          className={cn("row w-full px-3 py-2 text-left text-ui", active && "bg-ledger-soft font-medium")}
                         >
-                          Emphasize
+                          {variant.name}
+                          <span className="ml-2 font-mono text-caption text-slate">v{variant.version}</span>
                         </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            applyGroupAction(grp.factIds, "include")
-                          }
-                          className="min-h-[44px] lg:min-h-0 rounded border border-[var(--line)] bg-[var(--surface)] px-2.5 lg:px-2 py-1 lg:py-0.5 text-[12px] lg:text-[11px] text-[var(--ink)]"
-                        >
-                          Include
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            applyGroupAction(grp.factIds, "exclude")
-                          }
-                          className="min-h-[44px] lg:min-h-0 rounded border border-[var(--stale)] bg-[var(--surface)] px-2.5 lg:px-2 py-1 lg:py-0.5 text-[12px] lg:text-[11px] text-[var(--stale)]"
-                        >
-                          Exclude
-                        </button>
-                      </div>
+                      </li>
+                    );
+                  })}
+                  {selectedId === "new" ? <li className="row bg-ledger-soft px-3 py-2 text-ui font-medium">New profile</li> : null}
+                </ul>
+              </nav>
+
+              <form id="profile-form" onSubmit={handleSave} className="min-w-0 space-y-3">
+                <section aria-label="Basics" className="pane space-y-4 p-4 text-ui sm:p-5">
+                  <div className="grid gap-4 md:grid-cols-2">
+                    <div>
+                      <label htmlFor="variant-name" className="mb-1 block font-medium">
+                        Profile name
+                      </label>
+                      <input id="variant-name" required value={name} onChange={(e) => setName(e.target.value)} className={field} />
                     </div>
-                  ))}
-                </div>
-              </div>
-            ) : null}
-
-            {/* Verified facts ordering & exclusion table */}
-            <div className="space-y-2 pt-2">
-              <div className="flex items-center justify-between gap-2">
-                <h2
-                  className="text-[15px] font-semibold text-[var(--ink)]"
-                  style={{ fontFamily: "var(--font-display)" }}
-                >
-                  Verified Career Facts Order
-                </h2>
-                <span className="text-[12px] text-[var(--slate)]">
-                  {orderedFactIds.length} emphasized · {excludedFactIds.length}{" "}
-                  excluded
-                </span>
-              </div>
-
-              {/* Mobile & tablet stacked cards (<1024px) */}
-              <div className="lg:hidden space-y-2.5">
-                {orderedVerified.map((fact) => {
-                  const empIdx = orderedFactIds.indexOf(fact.id);
-                  const isEmphasized = empIdx !== -1;
-                  const isExcluded =
-                    excludedFactIds.includes(fact.id) ||
-                    excludedCategories.includes(fact.category);
-                  return (
-                    <div
-                      key={fact.id}
-                      className="border border-[var(--line)] bg-[var(--surface)] p-3.5 space-y-2.5"
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <div className="text-[13px] font-medium text-[var(--slate)]">
-                            {fact.category}
-                          </div>
-                          <div className="text-[15px] text-[var(--ink)] break-words mt-0.5">
-                            {fact.value}
-                          </div>
-                        </div>
-                        <div className="shrink-0">
-                          <VerifiedStatusChip status={fact.verified_status} />
-                        </div>
-                      </div>
-                      <div className="flex flex-wrap gap-2">
-                        {isEmphasized ? (
-                          <>
-                            <button
-                              type="button"
-                              onClick={() => moveEmphasized(fact.id, -1)}
-                              disabled={empIdx === 0}
-                              className="min-h-[44px] rounded border border-[var(--line)] bg-[var(--surface)] px-3 text-[13px] text-[var(--ink)] disabled:opacity-40"
-                            >
-                              Up
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => moveEmphasized(fact.id, 1)}
-                              disabled={empIdx === orderedFactIds.length - 1}
-                              className="min-h-[44px] rounded border border-[var(--line)] bg-[var(--surface)] px-3 text-[13px] text-[var(--ink)] disabled:opacity-40"
-                            >
-                              Down
-                            </button>
-                          </>
-                        ) : null}
-                        <button
-                          type="button"
-                          onClick={() => toggleEmphasize(fact.id)}
-                          className={
-                            isEmphasized
-                              ? "min-h-[44px] rounded border border-[var(--ledger)] bg-[var(--surface)] px-3 text-[13px] font-medium text-[var(--ledger)]"
-                              : "min-h-[44px] rounded border border-[var(--line)] bg-[var(--surface)] px-3 text-[13px] text-[var(--ink)]"
-                          }
-                        >
-                          {isEmphasized ? "Emphasized" : "Emphasize"}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => toggleExcludeFact(fact.id)}
-                          className={
-                            isExcluded
-                              ? "min-h-[44px] rounded border border-[var(--stale)] bg-[var(--surface)] px-3 text-[13px] font-medium text-[var(--stale)]"
-                              : "min-h-[44px] rounded border border-[var(--line)] bg-[var(--surface)] px-3 text-[13px] text-[var(--slate)]"
-                          }
-                        >
-                          {excludedFactIds.includes(fact.id)
-                            ? "Excluded"
-                            : "Exclude"}
-                        </button>
-                      </div>
+                    <div>
+                      <label htmlFor="variant-titles" className="mb-1 block font-medium">
+                        Job titles, separated by commas
+                      </label>
+                      <input id="variant-titles" value={targetTitlesText} onChange={(e) => setTargetTitlesText(e.target.value)} className={field} />
                     </div>
-                  );
-                })}
-              </div>
-
-              <div className="hidden lg:block overflow-x-auto border border-[var(--line)]">
-                <table className="w-full border-collapse text-left text-[13px]">
-                  <thead>
-                    <tr className="border-b border-[var(--line)] bg-[var(--paper)] text-[var(--ink)]">
-                      <th scope="col" className="px-3 py-2 font-medium">
-                        Category
-                      </th>
-                      <th scope="col" className="px-3 py-2 font-medium">
-                        Verified claim
-                      </th>
-                      <th
-                        scope="col"
-                        className="hidden lg:table-cell px-3 py-2 font-medium"
-                      >
-                        Status
-                      </th>
-                      <th
-                        scope="col"
-                        className="px-3 py-2 font-medium text-right"
-                      >
-                        Variant controls
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {orderedVerified.length === 0 ? (
-                      <tr className="bg-[var(--surface)]">
-                        <td
-                          colSpan={4}
-                          className="px-4 py-6 text-[13px] text-[var(--slate)]"
-                        >
-                          <p className="font-medium text-[var(--ink)] mb-1">
-                            No user-verified facts available
-                          </p>
-                          <p className="max-w-[65ch]">
-                            Verify imported facts in{" "}
-                            <Link
-                              href="/"
-                              className="font-medium text-[var(--ledger)] underline"
-                            >
-                              Career Library
-                            </Link>{" "}
-                            before ordering or emphasizing them in a role
-                            variant.
-                          </p>
-                        </td>
-                      </tr>
-                    ) : (
-                      orderedVerified.map((fact, idx) => {
-                        const empIdx = orderedFactIds.indexOf(fact.id);
-                        const isEmphasized = empIdx !== -1;
-                        const isExcluded =
-                          excludedFactIds.includes(fact.id) ||
-                          excludedCategories.includes(fact.category);
-                        const isZebra = idx % 2 === 1;
-
-                        return (
-                          <tr
-                            key={fact.id}
-                            className={
-                              isZebra
-                                ? "border-b border-[var(--line)] bg-[var(--paper)]"
-                                : "border-b border-[var(--line)] bg-[var(--surface)]"
-                            }
-                          >
-                            <td className="px-2.5 py-2 align-top max-w-[130px] break-words">
-                              <div className="font-medium text-[var(--ink)]">
-                                {fact.category}
-                              </div>
-                              <div
-                                className="text-[11px] text-[var(--slate)]"
-                                style={{ fontFamily: "var(--font-mono)" }}
-                              >
-                                {fact.canonical_key}
-                              </div>
-                            </td>
-                            <td className="px-2.5 py-2 align-top text-[var(--ink)] max-w-[200px] break-words">
-                              {fact.value}
-                              {isEmphasized ? (
-                                <span className="ml-2 text-[12px] font-medium text-[var(--ledger)]">
-                                  (Priority #{empIdx + 1})
-                                </span>
-                              ) : null}
-                              {isExcluded ? (
-                                <span className="ml-2 text-[12px] font-medium text-[var(--stale)]">
-                                  (Excluded)
-                                </span>
-                              ) : null}
-                            </td>
-                            <td className="hidden lg:table-cell px-3 py-2 align-top whitespace-nowrap">
-                              <VerifiedStatusChip
-                                status={fact.verified_status}
-                              />
-                            </td>
-                            <td className="px-3 py-2 align-top text-right whitespace-nowrap">
-                              <div className="inline-flex items-center gap-1.5">
-                                {isEmphasized ? (
-                                  <>
-                                    <button
-                                      type="button"
-                                      onClick={() =>
-                                        moveEmphasized(fact.id, -1)
-                                      }
-                                      disabled={empIdx === 0}
-                                      className="rounded border border-[var(--line)] bg-[var(--surface)] px-2 py-0.5 text-[12px] text-[var(--ink)] disabled:opacity-40"
-                                    >
-                                      Up
-                                    </button>
-                                    <button
-                                      type="button"
-                                      onClick={() => moveEmphasized(fact.id, 1)}
-                                      disabled={
-                                        empIdx === orderedFactIds.length - 1
-                                      }
-                                      className="rounded border border-[var(--line)] bg-[var(--surface)] px-2 py-0.5 text-[12px] text-[var(--ink)] disabled:opacity-40"
-                                    >
-                                      Down
-                                    </button>
-                                  </>
-                                ) : null}
-                                <button
-                                  type="button"
-                                  onClick={() => toggleEmphasize(fact.id)}
-                                  className={
-                                    isEmphasized
-                                      ? "rounded border border-[var(--ledger)] bg-[var(--surface)] px-2 py-0.5 text-[12px] font-medium text-[var(--ledger)]"
-                                      : "rounded border border-[var(--line)] bg-[var(--surface)] px-2 py-0.5 text-[12px] text-[var(--ink)]"
-                                  }
-                                >
-                                  {isEmphasized ? "Emphasized" : "Emphasize"}
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => toggleExcludeFact(fact.id)}
-                                  className={
-                                    excludedFactIds.includes(fact.id)
-                                      ? "rounded border border-[var(--stale)] bg-[var(--surface)] px-2 py-0.5 text-[12px] font-medium text-[var(--stale)]"
-                                      : "rounded border border-[var(--line)] bg-[var(--surface)] px-2 py-0.5 text-[12px] text-[var(--slate)]"
-                                  }
-                                >
-                                  {excludedFactIds.includes(fact.id)
-                                    ? "Excluded"
-                                    : "Exclude"}
-                                </button>
-                              </div>
-                            </td>
-                          </tr>
-                        );
-                      })
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </form>
-        </section>
-
-        {/* Right zone: Guard rail, version metadata, delete */}
-        <aside
-          aria-label="Variant details"
-          className="sm:col-span-2 lg:col-span-1 bg-[var(--surface)] border-t lg:border-t-0 lg:border-l border-[var(--line)] p-5 flex flex-col justify-between gap-6"
-          style={{ boxShadow: "var(--shadow-sm)" }}
-        >
-          <div className="space-y-4 text-[13px]">
-            <h2
-              className="text-[15px] font-semibold text-[var(--ink)]"
-              style={{ fontFamily: "var(--font-display)" }}
-            >
-              Variant Governance
-            </h2>
-
-            <dl className="space-y-2.5 border-b border-[var(--line)] pb-3">
-              <div>
-                <dt className="text-[var(--slate)]">Version</dt>
-                <dd
-                  className="mt-0.5 text-[12px] text-[var(--ink)]"
-                  style={{ fontFamily: "var(--font-mono)" }}
-                >
-                  {activeVariant ? `v${activeVariant.version}` : "Draft"}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-[var(--slate)]">Target titles</dt>
-                <dd className="mt-0.5 text-[var(--ink)]">
-                  {splitCsv(targetTitlesText).length} configured
-                </dd>
-              </div>
-              <div>
-                <dt className="text-[var(--slate)]">Guard rail</dt>
-                <dd className="mt-0.5 text-[var(--verified)] font-medium">
-                  Verified facts only
-                </dd>
-              </div>
-            </dl>
-
-            <div className="border border-[var(--line)] bg-[var(--surface)] p-3 text-[12px] text-[var(--slate)]">
-              Variants can reorder or exclude existing{" "}
-              <span
-                className="text-[var(--ink)]"
-                style={{ fontFamily: "var(--font-mono)" }}
-              >
-                user_verified
-              </span>{" "}
-              facts. The API rejects unknown fact IDs, unverified facts, and any
-              custom claim fields.
-            </div>
-          </div>
-
-          {typeof selectedId === "number" ? (
-            <div className="border-t border-[var(--line)] pt-4 space-y-2">
-              {!confirmDelete ? (
-                <button
-                  type="button"
-                  onClick={() => setConfirmDelete(true)}
-                  className="w-full rounded border border-[var(--stale)] bg-[var(--surface)] px-3 py-1.5 text-[12px] font-medium text-[var(--stale)]"
-                >
-                  Delete variant
-                </button>
-              ) : (
-                <div className="space-y-2">
-                  <p className="text-[12px] text-[var(--stale)]">
-                    Confirm deleting &ldquo;{activeVariant?.name}&rdquo;?
-                  </p>
-                  <div className="flex gap-2">
-                    <button
-                      type="button"
-                      disabled={saving}
-                      onClick={handleDelete}
-                      className="flex-1 rounded border border-[var(--stale)] bg-[var(--surface)] px-2.5 py-1 text-[12px] font-medium text-[var(--stale)]"
-                    >
-                      Confirm delete
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setConfirmDelete(false)}
-                      className="flex-1 rounded border border-[var(--line)] bg-[var(--surface)] px-2.5 py-1 text-[12px] text-[var(--ink)]"
-                    >
-                      Cancel
-                    </button>
                   </div>
-                </div>
-              )}
+                  <div>
+                    <label htmlFor="variant-themes" className="mb-1 block font-medium">
+                      Themes to stress, separated by commas
+                    </label>
+                    <input id="variant-themes" value={themesText} onChange={(e) => setThemesText(e.target.value)} className={field} />
+                  </div>
+                  <fieldset>
+                    <legend className="mb-1.5 font-medium">Leave out whole categories</legend>
+                    <div className="flex flex-wrap gap-x-4">
+                      {CATEGORIES.map((cat) => (
+                        <label key={cat} className="flex min-h-11 items-center gap-2 lg:min-h-7">
+                          <input type="checkbox" checked={excludedCategories.includes(cat)} onChange={() => toggleExcludeCategory(cat)} className="size-4 accent-(--ledger)" />
+                          {sentence(cat)}
+                        </label>
+                      ))}
+                    </div>
+                  </fieldset>
+                </section>
+
+                {roleGroups.length > 0 ? (
+                  <section aria-labelledby="groups-heading" className="pane p-4 text-ui sm:p-5">
+                    <h2 id="groups-heading" className="font-display text-body font-semibold">
+                      Skill and project groups
+                    </h2>
+                    <ul className="divide-y divide-line">
+                      {roleGroups.map((group) => {
+                        const mode = modeOf(group.factIds);
+                        return (
+                          <li key={group.key} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                            <span className="min-w-0 flex-1 basis-48">
+                              {group.label}
+                              <span className="text-caption text-slate">
+                                {" "}
+                                {group.factIds.length} facts{mode === null ? ", mixed" : ""}
+                              </span>
+                            </span>
+                            <Segmented name={`group-${group.key}`} label={group.label} value={mode} options={MODES} onChange={(next) => applyGroupAction(group.factIds, next)} />
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </section>
+                ) : null}
+
+                <section aria-labelledby="facts-heading" className="pane p-4 text-ui sm:p-5">
+                  <h2 id="facts-heading" className="font-display text-body font-semibold">
+                    Your verified facts
+                  </h2>
+                  <p className="text-caption text-slate">
+                    Emphasized facts come first, in the order shown.
+                    {orderedFactIds.length > 0 ? ` ${orderedFactIds.length} emphasized.` : ""}
+                    {excludedFactIds.length > 0 ? ` ${excludedFactIds.length} left out.` : ""}
+                  </p>
+                  {orderedVerified.length === 0 ? (
+                    <p className="py-4">
+                      No verified facts yet.{" "}
+                      <Link href="/" className="font-medium text-ledger underline underline-offset-3">
+                        Verify facts in Career
+                      </Link>{" "}
+                      first.
+                    </p>
+                  ) : (
+                    <ul className="mt-2 divide-y divide-line">
+                      {orderedVerified.map((fact) => {
+                        const position = orderedFactIds.indexOf(fact.id);
+                        const ids = getGroupFactIds(fact.id);
+                        return (
+                          <li key={fact.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
+                            <div className="min-w-0 flex-1 basis-64">
+                              <p className="break-words">
+                                {position >= 0 ? <span className="mr-2 font-medium text-ledger">{position + 1}.</span> : null}
+                                {fact.value}
+                              </p>
+                              <p className="text-caption text-slate">
+                                {factKind(fact.canonical_key)}
+                                {ids.length > 1 ? `. Applies to all ${ids.length} facts in this entry` : ""}
+                                {excludedCategories.includes(fact.category) ? ". Left out with its category" : ""}
+                              </p>
+                            </div>
+                            {position >= 0 ? (
+                              <div className="flex gap-1">
+                                <Button aria-label={`Move up: ${fact.value}`} disabled={position === 0} onClick={() => moveEmphasized(fact.id, -1)}>
+                                  Up
+                                </Button>
+                                <Button aria-label={`Move down: ${fact.value}`} disabled={position === orderedFactIds.length - 1} onClick={() => moveEmphasized(fact.id, 1)}>
+                                  Down
+                                </Button>
+                              </div>
+                            ) : null}
+                            <Segmented name={`fact-${fact.id}`} label={fact.value} value={modeOf([fact.id])} options={MODES} onChange={(next) => applyGroupAction(ids, next)} />
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                </section>
+
+                {typeof selectedId === "number" ? (
+                  <section aria-label="Delete profile" className="pane flex flex-wrap items-center gap-3 p-4 text-ui sm:p-5">
+                    {confirmDelete ? (
+                      <>
+                        <p className="text-stale">Delete {activeVariant?.name}? This cannot be undone.</p>
+                        <Button className="text-stale" busy={saving} onClick={() => void handleDelete()}>
+                          Delete it
+                        </Button>
+                        <Button onClick={() => setConfirmDelete(false)}>Keep it</Button>
+                      </>
+                    ) : (
+                      <Button variant="quiet" className="text-stale" onClick={() => setConfirmDelete(true)}>
+                        Delete this profile
+                      </Button>
+                    )}
+                  </section>
+                ) : null}
+              </form>
             </div>
-          ) : null}
-        </aside>
-      </main>
+          </>
+        )}
+      </Page>
     </AppShell>
   );
 }
