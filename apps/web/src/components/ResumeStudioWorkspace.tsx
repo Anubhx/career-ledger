@@ -62,9 +62,14 @@ function Checks({ result }: { result: ResumeGenerateResponse }) {
           The check covers numbers, dates, employers and roles. It can miss other added claims. Open Source on a line to compare.
         </Notice>
       ) : null}
-      <ul className="divide-y divide-line">
+      <ul className="flex flex-wrap gap-2">
         {result.resumes.map((item) => (
-          <FileRow key={item.id} item={item} />
+          <li key={item.id}>
+            <a href={getResumeDownloadUrl(item.id)} className="btn inline-flex min-h-11 items-center gap-1.5 rounded-control border border-line-strong px-3.5 font-medium lg:min-h-9">
+              <Download aria-hidden="true" className="size-3.5" />
+              Download {item.format.toUpperCase()}
+            </a>
+          </li>
         ))}
       </ul>
       <p className="text-caption text-slate">
