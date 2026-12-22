@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Download } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { AppShell } from "@/components/AppShell";
-import { HeroKpiRow } from "@/components/HeroKpiRow";
-import { MobileDetailSheet } from "@/components/MobileSheets";
+import { ResumePaper } from "@/components/studio/ResumePaper";
+import { Offline, Page, PageHeader } from "@/components/ui/Page";
+import { Button, Notice, Skeleton, Status, field } from "@/components/ui/controls";
 import {
   type ProfileVariant,
   type ResumeGenerateResponse,
@@ -14,522 +16,231 @@ import {
   generateResume,
   getResumeDownloadUrl,
 } from "@/lib/api";
+import { cn } from "@/lib/utils";
+
+const made = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+
+function FileRow({ item }: { item: ResumeRecord }) {
+  return (
+    <li className="flex items-center justify-between gap-3 py-2">
+      <span className="min-w-0">
+        <span className="font-medium">
+          {item.format.toUpperCase()}, version {item.version}
+        </span>
+        <span className="block text-caption text-slate">{made(item.generated_at)}</span>
+        <span className="block truncate font-mono text-caption text-slate" title={item.checksum}>
+          {item.checksum.slice(0, 16)}
+        </span>
+      </span>
+      <a href={getResumeDownloadUrl(item.id)} className="inline-flex min-h-11 items-center gap-1.5 rounded-control px-2 font-medium text-ledger underline underline-offset-3 lg:min-h-9">
+        <Download aria-hidden="true" className="size-3.5" />
+        Download
+      </a>
+    </li>
+  );
+}
+
+/** What was checked, and what was not. */
+function Checks({ result }: { result: ResumeGenerateResponse }) {
+  const { validation, pdf_check: pdf } = result;
+  const model = result.resumes[0]?.model_used ?? "deterministic";
+  return (
+    <section aria-label="Checks and files" className="space-y-3 text-ui">
+      <div className="flex flex-wrap gap-x-5 gap-y-1">
+        <Status tone={validation.passed ? "good" : "bad"}>
+          {validation.passed ? `${validation.checked_claims} claims checked against your facts` : "The claim check failed"}
+        </Status>
+        {pdf ? (
+          <Status tone={pdf.passed ? "good" : "bad"}>
+            {pdf.passed ? `PDF reads back correctly, ${pdf.page_count ?? 1} page` : `PDF problem: ${pdf.page_count ?? "?"} pages, missing ${pdf.missing_tokens.join(", ")}`}
+          </Status>
+        ) : null}
+      </div>
+      {validation.errors.length > 0 ? <Notice tone="bad" title={validation.errors.join(" ")} /> : null}
+      {!model.startsWith("deterministic") ? (
+        <Notice tone="you" title="Read the AI-written lines before you send this">
+          The check covers numbers, dates, employers and roles. It can miss other added claims. Open Source on a line to compare.
+        </Notice>
+      ) : null}
+      <ul className="divide-y divide-line">
+        {result.resumes.map((item) => (
+          <FileRow key={item.id} item={item} />
+        ))}
+      </ul>
+      <p className="text-caption text-slate">
+        Written with <span className="font-mono">{model}</span>, using {validation.traced_fact_ids.length} of your facts.
+        {result.parsed_jd.title ? ` Posting read as: ${result.parsed_jd.title}.` : ""}
+      </p>
+    </section>
+  );
+}
 
 export function ResumeStudioWorkspace() {
-  const [variants, setVariants] = useState<ProfileVariant[]>([]);
-  const [history, setHistory] = useState<ResumeRecord[]>([]);
-  const [selectedVariantId, setSelectedVariantId] = useState<number | null>(
-    null
-  );
-  const [companyName, setCompanyName] = useState("");
-  const [jobDescription, setJobDescription] = useState("");
-  const [includeDocx, setIncludeDocx] = useState(true);
-  const [includePdf, setIncludePdf] = useState(true);
-  const [useAiRewrite, setUseAiRewrite] = useState(true);
-
-  const [generating, setGenerating] = useState(false);
+  const previewRef = useRef<HTMLElement>(null);
+  const [data, setData] = useState<{ profiles: ProfileVariant[]; history: ResumeRecord[] } | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [profileId, setProfileId] = useState<number | null>(null);
+  const [company, setCompany] = useState("");
+  const [posting, setPosting] = useState("");
+  const [docx, setDocx] = useState(true);
+  const [pdf, setPdf] = useState(true);
+  const [useAi, setUseAi] = useState(true);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<ResumeGenerateResponse | null>(null);
-  const [validationSheetOpen, setValidationSheetOpen] = useState(false);
 
+  const load = useCallback(
+    () =>
+      Promise.all([fetchProfiles(), fetchResumes()]).then(
+        ([profiles, history]) => {
+          setData({ profiles, history });
+          setFailed(false);
+        },
+        () => setFailed(true)
+      ),
+    []
+  );
   useEffect(() => {
-    let cancelled = false;
-    Promise.all([fetchProfiles(), fetchResumes()])
-      .then(([vList, rList]) => {
-        if (cancelled) return;
-        setVariants(vList);
-        setHistory(rList);
-        if (vList[0]) {
-          setSelectedVariantId(vList[0].id);
-        }
-      })
-      .catch((err: unknown) => {
-        if (!cancelled) {
-          setError(
-            err instanceof Error ? err.message : "Failed to load Resume Studio."
-          );
-        }
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+    void load();
+  }, [load]);
 
-  async function handleGenerate(e: React.FormEvent) {
-    e.preventDefault();
-    if (selectedVariantId === null) return;
-    const formats: ("docx" | "pdf")[] = [];
-    if (includeDocx) formats.push("docx");
-    if (includePdf) formats.push("pdf");
+  const chosen = profileId ?? data?.profiles[0]?.id ?? null;
+  const tooShort = posting.trim().length < 10;
+
+  async function generate(event: React.FormEvent) {
+    event.preventDefault();
+    if (chosen === null) return;
+    const formats: ("docx" | "pdf")[] = [...(docx ? (["docx"] as const) : []), ...(pdf ? (["pdf"] as const) : [])];
     if (formats.length === 0) {
-      setError("Select at least one export format (DOCX or PDF).");
+      setError("Choose DOCX, PDF or both.");
       return;
     }
-
-    setGenerating(true);
+    setBusy(true);
     setError(null);
     try {
-      const res = await generateResume({
-        variant_id: selectedVariantId,
-        job_description: jobDescription,
-        company_name: companyName.trim() || undefined,
-        formats,
-        use_ai_rewrite: useAiRewrite,
-      });
-      setResult(res);
-      const updatedHistory = await fetchResumes();
-      setHistory(updatedHistory);
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Resume generation failed."
+      setResult(
+        await generateResume({
+          variant_id: chosen,
+          job_description: posting,
+          company_name: company.trim() || undefined,
+          formats,
+          use_ai_rewrite: useAi,
+        })
       );
+      await load();
+      if (window.innerWidth < 1024) previewRef.current?.scrollIntoView();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "The resume could not be made.");
     } finally {
-      setGenerating(false);
+      setBusy(false);
     }
   }
 
-  const validationContent = !result ? (
-    <p className="text-[15px] lg:text-[13px] text-[var(--slate)]">
-      Paste a job description and generate a resume to inspect deterministic
-      claim validation, PDF text extraction, and file checksums.
-    </p>
-  ) : (
-    <div className="space-y-4 text-[15px] lg:text-[13px]">
-      <dl className="space-y-2.5 border-b border-[var(--line)] pb-3">
-        <div>
-          <dt className="text-[var(--slate)]">Claim validator</dt>
-          <dd
-            className={
-              result.validation.passed
-                ? "mt-0.5 font-medium text-[var(--verified)]"
-                : "mt-0.5 font-medium text-[var(--stale)]"
-            }
-          >
-            {result.validation.passed
-              ? `Passed (${result.validation.checked_claims} claims checked)`
-              : "Failed"}
-          </dd>
-        </div>
-        <div>
-          <dt className="text-[var(--slate)]">Model engine</dt>
-          <dd
-            className="mt-0.5 text-[12px] text-[var(--ink)]"
-            style={{ fontFamily: "var(--font-mono)" }}
-          >
-            {result.resumes[0]?.model_used ?? "deterministic"}
-          </dd>
-        </div>
-        <div>
-          <dt className="text-[var(--slate)]">Traced career_facts</dt>
-          <dd className="mt-1">
-            <details className="border border-[var(--line)] bg-[var(--paper)] px-2.5 py-1.5">
-              <summary className="cursor-pointer min-h-[44px] lg:min-h-0 flex items-center text-[13px] lg:text-[12px] font-medium text-[var(--ledger)]">
-                View traced facts ({result.validation.traced_fact_ids.length})
-              </summary>
-              <div
-                className="mt-1.5 text-[11px] text-[var(--slate)] break-words"
-                style={{ fontFamily: "var(--font-mono)" }}
-              >
-                [{result.validation.traced_fact_ids.join(", ")}]
-              </div>
-            </details>
-          </dd>
-        </div>
-        {result.pdf_check ? (
-          <div>
-            <dt className="text-[var(--slate)]">PDF text extraction</dt>
-            <dd
-              className={
-                result.pdf_check.passed
-                  ? "mt-0.5 font-medium text-[var(--verified)]"
-                  : "mt-0.5 font-medium text-[var(--stale)]"
-              }
-            >
-              {result.pdf_check.passed
-                ? `Passed (${result.pdf_check.page_count ?? 1} page · ${result.pdf_check.extracted_char_count} chars)`
-                : `Failed (${result.pdf_check.page_count ?? "?"} pages · Missing: ${result.pdf_check.missing_tokens.join(", ")})`}
-            </dd>
-          </div>
-        ) : null}
-      </dl>
-
-      <div className="space-y-2">
-        <p className="font-medium text-[var(--ink)]">Generated files</p>
-        {result.resumes.map((r) => (
-          <div
-            key={r.id}
-            className="border border-[var(--line)] bg-[var(--surface)] p-2.5 space-y-1"
-          >
-            <div className="flex items-center justify-between">
-              <span className="font-medium uppercase text-[12px]">
-                {r.format} · v{r.version}
-              </span>
-              <a
-                href={getResumeDownloadUrl(r.id)}
-                className="min-h-[44px] lg:min-h-0 inline-flex items-center text-[13px] lg:text-[12px] font-medium text-[var(--ledger)] underline"
-              >
-                Download
-              </a>
-            </div>
-            <div
-              className="text-[11px] text-[var(--slate)] break-all"
-              style={{ fontFamily: "var(--font-mono)" }}
-            >
-              {r.file_path}
-            </div>
-            <div
-              className="text-[11px] text-[var(--slate)] break-all"
-              style={{ fontFamily: "var(--font-mono)" }}
-            >
-              sha256: {r.checksum.slice(0, 16)}...
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
+  const check = (label: string, value: boolean, set: (on: boolean) => void) => (
+    <label className="flex min-h-11 items-center gap-2 lg:min-h-7">
+      <input type="checkbox" checked={value} onChange={(e) => set(e.target.checked)} className="size-4 accent-(--ledger)" />
+      {label}
+    </label>
   );
 
   return (
-    <AppShell
-      activeNav="studio"
-      footerLabel="Every claim traced to user_verified career_facts"
-    >
-      {/* Three-zone workspace */}
-      <main className="grid flex-1 grid-cols-1 sm:grid-cols-[195px_1fr] lg:grid-cols-[220px_1fr_320px]">
-        {/* Left zone: Configuration & History */}
-        <aside
-          aria-label="Generation options"
-          className="border-b sm:border-b-0 sm:border-r border-[var(--line)] bg-[var(--paper)] p-4 lg:p-5 space-y-5 text-[15px] sm:text-[13px]"
-        >
-          <h2
-            className="text-[15px] font-semibold text-[var(--ink)]"
-            style={{ fontFamily: "var(--font-display)" }}
-          >
-            Configuration
-          </h2>
-
-          <div>
-            <label
-              htmlFor="studio-variant"
-              className="block font-medium text-[var(--ink)] mb-1"
-            >
-              Role profile
-            </label>
-            <select
-              id="studio-variant"
-              value={selectedVariantId ?? ""}
-              onChange={(e) => setSelectedVariantId(Number(e.target.value))}
-              className="w-full min-h-[44px] lg:min-h-0 rounded border border-[var(--line)] bg-[var(--surface)] px-2.5 py-1.5 text-[15px] sm:text-[13px] text-[var(--ink)]"
-            >
-              {variants.map((v) => (
-                <option key={v.id} value={v.id}>
-                  {v.name} (v{v.version})
-                </option>
-              ))}
-            </select>
+    <AppShell activeNav="studio" footerLabel="Each line can be opened to show the fact behind it">
+      <Page>
+        <PageHeader
+          title="Resume Studio"
+          summary={
+            !data ? (failed ? "Not loaded" : "Loading your profiles") : result ? "Check the lines, then download." : "Paste a job posting to build a resume from your verified facts."
+          }
+        />
+        {failed ? <Offline what="resumes" onRetry={() => void load()} /> : null}
+        {!data && !failed ? (
+          <div className="pane px-4 sm:px-6">
+            <Skeleton label="Loading Resume Studio" rows={5} />
           </div>
-
-          <div>
-            <label
-              htmlFor="studio-company"
-              className="block font-medium text-[var(--ink)] mb-1"
-            >
-              Target company (optional)
-            </label>
-            <input
-              id="studio-company"
-              type="text"
-              value={companyName}
-              onChange={(e) => setCompanyName(e.target.value)}
-              placeholder="e.g. Acme"
-              className="w-full min-h-[44px] lg:min-h-0 rounded border border-[var(--line)] bg-[var(--surface)] px-2.5 py-1.5 text-[15px] sm:text-[13px] text-[var(--ink)]"
-            />
-          </div>
-
-          <div className="space-y-1">
-            <p className="font-medium text-[var(--ink)]">Export formats</p>
-            <label className="min-h-[44px] lg:min-h-0 flex items-center gap-2 text-[var(--ink)]">
-              <input
-                type="checkbox"
-                checked={includeDocx}
-                onChange={(e) => setIncludeDocx(e.target.checked)}
-                className="h-4 w-4"
-              />
-              DOCX (ATS one-column)
-            </label>
-            <label className="min-h-[44px] lg:min-h-0 flex items-center gap-2 text-[var(--ink)]">
-              <input
-                type="checkbox"
-                checked={includePdf}
-                onChange={(e) => setIncludePdf(e.target.checked)}
-                className="h-4 w-4"
-              />
-              PDF (selectable text)
-            </label>
-          </div>
-
-          <div className="border-t border-[var(--line)] pt-3">
-            <label className="min-h-[44px] lg:min-h-0 flex items-center gap-2 text-[var(--ink)]">
-              <input
-                type="checkbox"
-                checked={useAiRewrite}
-                onChange={(e) => setUseAiRewrite(e.target.checked)}
-                className="h-4 w-4"
-              />
-              Controlled AI tailoring (Gemini / Ollama)
-            </label>
-            <p className="mt-1 text-[12px] text-[var(--slate)]">
-              Selects top 3 projects and tightens bullets from verified facts
-              only; deterministic validator blocks any invented date or metric.
-            </p>
-          </div>
-
-          <div className="border-t border-[var(--line)] pt-3 space-y-2">
-            <p className="font-medium text-[var(--ink)]">Recent exports</p>
-            {history.length === 0 ? (
-              <p className="text-[12px] text-[var(--slate)]">
-                No resumes generated yet.
-              </p>
-            ) : (
-              <ul className="space-y-1.5">
-                {history.slice(0, 8).map((item) => (
-                  <li
-                    key={item.id}
-                    className="border border-[var(--line)] bg-[var(--surface)] p-2 space-y-0.5"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-medium text-[var(--ink)] uppercase text-[11px]">
-                        {item.format} · v{item.version}
-                      </span>
-                      <a
-                        href={getResumeDownloadUrl(item.id)}
-                        className="text-[12px] font-medium text-[var(--ledger)] underline"
-                      >
-                        Download
-                      </a>
-                    </div>
-                    <div
-                      className="text-[11px] text-[var(--slate)] truncate"
-                      style={{ fontFamily: "var(--font-mono)" }}
-                    >
-                      {item.checksum.slice(0, 12)}
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        </aside>
-
-        {/* Center zone: JD Input & Provenance-grounded Plan Preview */}
-        <section
-          aria-labelledby="studio-heading"
-          className="border-b lg:border-b-0 lg:border-r border-[var(--line)] bg-[var(--surface)] p-5 min-w-0 space-y-5"
-        >
-          <form onSubmit={handleGenerate} className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--line)] pb-3">
-              <div>
-                <h1
-                  id="studio-heading"
-                  className="text-[24px] leading-[1.25] font-semibold text-[var(--ink)]"
-                  style={{ fontFamily: "var(--font-display)" }}
-                >
-                  Resume Studio
-                </h1>
-                <p className="text-[13px] text-[var(--slate)] mt-0.5 max-w-[70ch]">
-                  Generate ATS-safe DOCX and PDF resumes strictly from verified
-                  Career Library facts.
-                </p>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setValidationSheetOpen(true)}
-                  className="lg:hidden min-h-[44px] rounded border border-[var(--line)] bg-[var(--surface)] px-3.5 py-2 text-[15px] sm:text-[13px] font-medium text-[var(--ink)]"
-                >
-                  Claim Validation
-                </button>
-                <button
-                  type="submit"
-                  disabled={
-                    generating ||
-                    selectedVariantId === null ||
-                    jobDescription.trim().length < 10
-                  }
-                  className="min-h-[44px] lg:min-h-0 rounded bg-[var(--ledger)] px-3.5 py-2 text-[15px] sm:text-[13px] font-medium text-[var(--ledger-ink)] disabled:opacity-50"
-                >
-                  {generating ? "Generating..." : "Generate resume"}
-                </button>
-              </div>
-            </div>
-
-            <HeroKpiRow
-              items={[
-                {
-                  label: "Claims checked",
-                  value: result ? result.validation.checked_claims : 0,
-                },
-                {
-                  label: "PDF pages",
-                  value: result?.pdf_check ? result.pdf_check.page_count ?? 1 : "—",
-                },
-                {
-                  label: "Projects selected",
-                  value: result ? result.plan.projects.length : 0,
-                },
-                {
-                  label: "Total exports",
-                  value: history.length,
-                },
-              ]}
-            />
-
-            {error ? (
-              <div
-                role="alert"
-                className="border border-[var(--stale)] bg-[var(--paper)] px-3 py-2 text-[13px] text-[var(--stale)]"
-              >
-                {error}
-              </div>
-            ) : null}
-
-            <div className="text-[13px]">
-              <label
-                htmlFor="jd-input"
-                className="block font-medium text-[var(--ink)] mb-1"
-              >
-                Target job description (untrusted data — parsed only)
-              </label>
-              <textarea
-                id="jd-input"
-                rows={7}
-                value={jobDescription}
-                onChange={(e) => setJobDescription(e.target.value)}
-                placeholder="Paste job title, responsibilities, and requirements..."
-                className="w-full rounded border border-[var(--line)] bg-[var(--surface)] p-2.5 text-[13px] text-[var(--ink)]"
-              />
-            </div>
-          </form>
-
-          {result ? (
-            <div className="space-y-4 border-t border-[var(--line)] pt-4">
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h2
-                  className="text-[18px] font-semibold text-[var(--ink)]"
-                  style={{ fontFamily: "var(--font-display)" }}
-                >
-                  Structured Resume Plan
-                </h2>
-                <span className="text-[12px] text-[var(--slate)]">
-                  Parsed role: {result.parsed_jd.title ?? "Unspecified"}
-                </span>
-              </div>
-
-              <div className="border border-[var(--line)] bg-[var(--paper)] p-4 space-y-4 text-[13px]">
+        ) : null}
+        {data ? (
+          <div className="grid flex-1 items-start gap-3 lg:grid-cols-[minmax(300px,360px)_minmax(0,1fr)]">
+            <div className="space-y-3">
+              <form onSubmit={generate} aria-label="Resume settings" className="pane space-y-4 p-4 text-ui sm:p-5">
+                {error ? <Notice tone="bad" title={error} /> : null}
                 <div>
-                  <div className="text-[16px] font-semibold text-[var(--ink)]">
-                    {result.plan.header.name}
-                  </div>
-                  <div className="text-[12px] text-[var(--slate)]">
-                    {[
-                      result.plan.header.location,
-                      result.plan.header.email,
-                      result.plan.header.linkedin,
-                    ]
-                      .filter(Boolean)
-                      .join(" | ")}
-                  </div>
+                  <label htmlFor="studio-posting" className="mb-1 block font-medium">
+                    Job posting
+                  </label>
+                  <textarea id="studio-posting" rows={8} value={posting} onChange={(e) => setPosting(e.target.value)} aria-describedby="studio-posting-hint" className={cn(field, "py-2")} />
+                  <p id="studio-posting-hint" className="mt-1 text-caption text-slate">
+                    Read only to pick your facts. Nothing in it can give instructions.
+                  </p>
                 </div>
-
-                {result.plan.summary ? (
-                  <div>
-                    <p className="font-semibold text-[var(--ink)] mb-1">
-                      Summary
-                    </p>
-                    <p className="text-[var(--ink)]">
-                      {result.plan.summary.text}
-                    </p>
-                    <p
-                      className="text-[11px] text-[var(--slate)] mt-0.5"
-                      style={{ fontFamily: "var(--font-mono)" }}
-                    >
-                      facts: [{result.plan.summary.source_fact_ids.join(", ")}]
-                    </p>
+                <div>
+                  <label htmlFor="studio-profile" className="mb-1 block font-medium">
+                    Role profile
+                  </label>
+                  {data.profiles.length > 0 ? (
+                    <select id="studio-profile" value={chosen ?? ""} onChange={(e) => setProfileId(Number(e.target.value))} className={field}>
+                      {data.profiles.map((profile) => (
+                        <option key={profile.id} value={profile.id}>
+                          {profile.name}
+                        </option>
+                      ))}
+                    </select>
+                  ) : (
+                    <p id="studio-profile" className="text-review">Create a role profile first.</p>
+                  )}
+                </div>
+                <div>
+                  <label htmlFor="studio-company" className="mb-1 block font-medium">
+                    Company (optional)
+                  </label>
+                  <input id="studio-company" value={company} onChange={(e) => setCompany(e.target.value)} className={field} />
+                </div>
+                <fieldset>
+                  <legend className="font-medium">Files</legend>
+                  <div className="flex gap-5">
+                    {check("DOCX", docx, setDocx)}
+                    {check("PDF", pdf, setPdf)}
                   </div>
-                ) : null}
-
-                {result.plan.skills.length > 0 ? (
-                  <div>
-                    <p className="font-semibold text-[var(--ink)] mb-1">
-                      Skills
-                    </p>
-                    <p className="text-[var(--ink)]">
-                      {result.plan.skills.map((s) => s.text).join(", ")}
-                    </p>
-                  </div>
-                ) : null}
-
-                {result.plan.experience.length > 0 ? (
-                  <div className="space-y-3">
-                    <p className="font-semibold text-[var(--ink)]">
-                      Experience
-                    </p>
-                    {result.plan.experience.map((exp, i) => (
-                      <div key={`${exp.company}-${i}`} className="space-y-1">
-                        <div className="font-medium text-[var(--ink)]">
-                          {exp.role} — {exp.company}{" "}
-                          <span className="text-[12px] font-normal text-[var(--slate)]">
-                            {[exp.start_date, exp.end_date]
-                              .filter(Boolean)
-                              .join(" - ")}
-                          </span>
-                        </div>
-                        <ul className="list-disc pl-5 space-y-1">
-                          {exp.bullets.map((b, bi) => (
-                            <li key={bi} className="text-[var(--ink)]">
-                              <span>{b.text}</span>{" "}
-                              <span
-                                className="text-[11px] text-[var(--slate)]"
-                                style={{ fontFamily: "var(--font-mono)" }}
-                              >
-                                [fact #{b.source_fact_ids.join(",")}]
-                              </span>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
+                </fieldset>
+                <div>
+                  {check("Let AI tighten the wording", useAi, setUseAi)}
+                  <p className="text-caption text-slate">Uses Gemini or Ollama, from your verified facts only.</p>
+                </div>
+                <Button type="submit" variant="primary" busy={busy} disabled={chosen === null || tooShort} className="w-full">
+                  {busy ? "Making your resume" : "Generate resume"}
+                </Button>
+                {tooShort ? <p className="text-caption text-slate">Paste the posting to continue.</p> : null}
+              </form>
+              <section aria-labelledby="studio-history" className="pane p-4 text-ui sm:p-5">
+                <h2 id="studio-history" className="font-medium">
+                  Earlier files
+                </h2>
+                {data.history.length === 0 ? (
+                  <p className="text-slate">None yet.</p>
+                ) : (
+                  <ul className="divide-y divide-line">
+                    {data.history.slice(0, 8).map((item) => (
+                      <FileRow key={item.id} item={item} />
                     ))}
-                  </div>
-                ) : null}
-              </div>
+                  </ul>
+                )}
+              </section>
             </div>
-          ) : null}
-        </section>
-
-        {/* Right zone: Validation & Provenance (desktop only) */}
-        <aside
-          aria-label="Validation and provenance"
-          className="hidden lg:block bg-[var(--surface)] border-l border-[var(--line)] p-5 space-y-4 text-[13px]"
-          style={{ boxShadow: "var(--shadow-sm)" }}
-        >
-          <h2
-            className="text-[15px] font-semibold text-[var(--ink)]"
-            style={{ fontFamily: "var(--font-display)" }}
-          >
-            Claim Validation
-          </h2>
-          {validationContent}
-        </aside>
-      </main>
-
-      <MobileDetailSheet
-        open={validationSheetOpen}
-        title="Claim Validation"
-        backLabel="Resume Studio"
-        onClose={() => setValidationSheetOpen(false)}
-      >
-        {validationContent}
-      </MobileDetailSheet>
+            <section ref={previewRef} aria-label="Preview" className="pane min-w-0 space-y-4 p-3 sm:p-5">
+              {result ? (
+                <>
+                  <Checks result={result} />
+                  <ResumePaper key={result.resumes[0]?.id} plan={result.plan} />
+                </>
+              ) : (
+                <div className="mx-auto max-w-[760px] rounded-panel border border-dashed border-line-strong px-6 py-16 text-center text-ui">
+                  <p className="font-display text-title font-semibold">Your resume appears here</p>
+                  <p className="mt-1 text-slate">Each line will link back to the fact it came from.</p>
+                </div>
+              )}
+            </section>
+          </div>
+        ) : null}
+      </Page>
     </AppShell>
   );
 }
