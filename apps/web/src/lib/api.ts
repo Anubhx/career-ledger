@@ -547,8 +547,9 @@ export async function refreshJob(jobId: number): Promise<JobRecord> {
   return handleJson<JobRecord>(res);
 }
 
-export async function fetchJobMatches(jobId: number): Promise<JobMatchRecord[]> {
-  const res = await fetch(`${API_BASE}/api/matches?job_id=${jobId}`);
+/** Newest first. Without a job id, returns the matches of every job. */
+export async function fetchJobMatches(jobId?: number): Promise<JobMatchRecord[]> {
+  const res = await fetch(`${API_BASE}/api/matches${jobId === undefined ? "" : `?job_id=${jobId}`}`);
   return handleJson<JobMatchRecord[]>(res);
 }
 

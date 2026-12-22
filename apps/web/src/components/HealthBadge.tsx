@@ -37,14 +37,14 @@ export function HealthBadge() {
           } else {
             setState({
               kind: "error",
-              message: `API ${data.status} (db: ${data.database})`,
+              message: "Database problem",
             });
           }
         }
       })
       .catch(() => {
         if (!cancelled) {
-          setState({ kind: "error", message: "API offline" });
+          setState({ kind: "error", message: "Not connected" });
         }
       });
 
@@ -56,14 +56,14 @@ export function HealthBadge() {
   if (state.kind === "checking") {
     return (
       <span
-        className="inline-flex items-center gap-1.5 text-[13px] text-[var(--slate)]"
+        className="inline-flex items-center gap-1.5 text-caption text-[var(--slate)]"
         role="status"
       >
         <span
           aria-hidden="true"
           className="inline-block h-2 w-2 rounded-full bg-[var(--slate)]"
         />
-        Checking API
+        Connecting
       </span>
     );
   }
@@ -71,7 +71,7 @@ export function HealthBadge() {
   if (state.kind === "ok") {
     return (
       <span
-        className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[var(--verified)]"
+        className="inline-flex items-center gap-1.5 text-caption font-medium text-[var(--verified)]"
         role="status"
       >
         <svg
@@ -85,14 +85,14 @@ export function HealthBadge() {
           <circle cx="8" cy="8" r="6.25" />
           <path d="M5.25 8.25 7 10l3.75-4" />
         </svg>
-        API ok · DB {state.database}
+        Connected
       </span>
     );
   }
 
   return (
     <span
-      className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[var(--stale)]"
+      className="inline-flex items-center gap-1.5 text-caption font-medium text-[var(--stale)]"
       role="status"
     >
       <svg
