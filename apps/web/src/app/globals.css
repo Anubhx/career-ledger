@@ -5,7 +5,7 @@
  * ledger: actions, focus and threads. review: only where a person has to decide.
  */
 :root {
-  color-scheme: light dark;
+  color-scheme: light; /* the app is light; only /welcome, a static page, is dark */
 
   --paper: #f2f5f4;
   --surface: #ffffff;
@@ -31,26 +31,6 @@
   --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
 
   --ease-thread: cubic-bezier(0.22, 0.8, 0.24, 1);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --paper: #0d1415;
-    --surface: #131b1c;
-    --ink: #e5ecea;
-    --slate: #9fada9;
-    --line: #263233;
-    --line-strong: #6a7b79;
-    --ledger: #8ac4cc;
-    --ledger-ink: #0a1415;
-    --ledger-soft: #182a2d;
-    --highlight: #d3a485;
-    --verified: #8bc79c;
-    --review: #dfb469;
-    --review-soft: #272013;
-    --stale: #e99d8a;
-    --stale-soft: #2b1a17;
-  }
 }
 
 @theme inline {
@@ -87,7 +67,7 @@
   --text-score--line-height: 1;
 
   --radius-control: 6px;
-  --radius-panel: 10px;
+  --radius-panel: 12px;
 }
 
 *:focus-visible {
@@ -129,57 +109,28 @@
 .sheet-full { inset: 0; width: 100vw; height: 100dvh; }
 @keyframes sheet-in { from { transform: translateX(32px); opacity: 0; } }
 
-/* ---- Glass: wherever the shell carries data-glass. Very pale, the hero's ink behind ---- */
-[data-glass] {
-  position: relative;
-  isolation: isolate;
-  background:
-    radial-gradient(60% 50% at 12% 8%, color-mix(in srgb, var(--ledger) 14%, transparent), transparent),
-    radial-gradient(50% 50% at 92% 88%, color-mix(in srgb, var(--review) 9%, transparent), transparent),
-    var(--paper);
-}
+/* ---- Light glass: pale panels over a faint trace of the welcome page's ink ---- */
+.pane { border: 1px solid var(--line); border-radius: var(--radius-panel); background: var(--surface); }
+
+[data-glass] { position: relative; isolation: isolate; }
 .ink, .ink-canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .ink { z-index: -1; overflow: hidden; }
-/* light: the dark ink is inverted, then turned back to its own hue */
-.ink-canvas { opacity: 0.42; filter: invert(1) hue-rotate(180deg) saturate(1.3); }
-@media (prefers-color-scheme: dark) { .ink-canvas { opacity: 0.5; filter: none; } }
+/* the dark ink is inverted, turned back to its own hue, then kept soft */
+.ink-canvas { opacity: 0.32; filter: invert(1) hue-rotate(180deg); }
 
-:root:has([data-glass]) {
-  --glass: color-mix(in srgb, var(--surface) 62%, transparent);
-  --glass-edge: color-mix(in srgb, white 85%, transparent);
-  --glass-blur: blur(28px) saturate(170%);
-}
-@media (prefers-color-scheme: dark) {
-  :root:has([data-glass]) {
-    --glass: color-mix(in srgb, var(--surface) 64%, transparent);
-    --glass-edge: color-mix(in srgb, white 11%, transparent);
-  }
-}
-:root:has([data-glass]) :is(.pane, .chrome, .sheet) {
-  background: var(--glass);
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
+:root:has([data-glass]) :is(.pane, .chrome) {
+  background: color-mix(in srgb, var(--surface) 66%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+  backdrop-filter: blur(20px) saturate(140%);
 }
 :root:has([data-glass]) .pane {
-  border: 1px solid var(--glass-edge);
-  border-radius: 20px;
-  box-shadow: 0 10px 34px -12px color-mix(in srgb, var(--ledger) 18%, transparent);
-  animation: pane-rise 560ms var(--ease-thread) backwards;
+  border-color: color-mix(in srgb, var(--line) 80%, white);
+  box-shadow: 0 8px 28px -18px color-mix(in srgb, var(--ledger) 30%, transparent);
 }
-:root:has([data-glass]) .chrome { border-color: var(--glass-edge); }
-:root:has([data-glass]) .sheet > :first-child { background: var(--glass); }
-:root:has([data-glass]) .sheet { background: color-mix(in srgb, var(--surface) 84%, transparent); }
-:root:has([data-glass]) .sheet::backdrop { background: color-mix(in srgb, var(--paper) 55%, transparent); }
-:root:has([data-glass]) .btn { border-radius: 999px; transition: background-color 150ms, transform 180ms var(--ease-thread); }
-:root:has([data-glass]) .btn:active:not(:disabled) { transform: scale(0.96); }
-:root:has([data-glass]) .field { border-radius: 999px; background-color: color-mix(in srgb, var(--surface) 75%, transparent); }
-:root:has([data-glass]) textarea.field { border-radius: 16px; }
-:root:has([data-glass]) .row { border-radius: 14px; }
-@keyframes pane-rise { from { opacity: 0; transform: translateY(14px); } }
 
 @media (prefers-reduced-transparency: reduce) {
   .ink { display: none; }
-  :root:has([data-glass]) { --glass: var(--surface); --glass-blur: none; }
+  :root:has([data-glass]) :is(.pane, .chrome) { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {

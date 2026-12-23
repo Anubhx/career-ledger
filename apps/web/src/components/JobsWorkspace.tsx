@@ -250,7 +250,7 @@ export function JobsWorkspace() {
     <MotionConfig reducedMotion="user">
       <AppShell activeNav="jobs" footerLabel="Text from postings is treated as untrusted">
         <main className="flex min-w-0 flex-1 flex-col gap-3 p-2 sm:p-3">
-          <header className="pane flex flex-wrap items-end justify-between gap-4 px-4 py-4 sm:px-6">
+          <header className="flex flex-wrap items-end justify-between gap-4 px-2 pt-3 pb-1">
             <div>
               <h1 className="font-display text-page font-semibold tracking-tight">Job Inbox</h1>
               <p aria-live="polite" className="mt-0.5 text-ui text-slate">

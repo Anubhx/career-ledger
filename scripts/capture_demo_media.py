@@ -132,7 +132,7 @@ def main() -> None:
             page = context.new_page()
 
             # Scene 1: Career Library
-            page.goto(f"{BASE_URL}/", wait_until="networkidle")
+            page.goto(f"{BASE_URL}/career", wait_until="networkidle")
             page.wait_for_timeout(400)
             p1_before = tmp / "s1_before.png"
             page.screenshot(path=str(p1_before))

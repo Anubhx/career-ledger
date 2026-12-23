@@ -5,14 +5,13 @@ import { BookOpenCheck, Briefcase, FileText, SendHorizontal, UserRound, type Luc
 import type { ReactNode } from "react";
 
 import { FluidBackdrop } from "@/components/FluidBackdrop";
-
 import { HealthBadge } from "@/components/HealthBadge";
 import { OpsStatusBar } from "@/components/OpsStatusBar";
 
 export type NavKey = "career" | "profiles" | "studio" | "jobs" | "apps";
 
 const NAV_ITEMS: { key: NavKey; label: string; href: string; icon: LucideIcon }[] = [
-  { key: "career", label: "Career", href: "/", icon: BookOpenCheck },
+  { key: "career", label: "Career", href: "/career", icon: BookOpenCheck },
   { key: "profiles", label: "Profiles", href: "/profiles", icon: UserRound },
   { key: "studio", label: "Studio", href: "/resumes", icon: FileText },
   { key: "jobs", label: "Jobs", href: "/jobs", icon: Briefcase },
@@ -62,7 +61,7 @@ export function AppShell({
         {/* A slim rail on tablets, a labelled sidebar from 1024px */}
         <aside
           aria-label="Primary navigation"
-          className="chrome sticky top-0 hidden h-dvh w-[76px] shrink-0 flex-col justify-between border-r border-line bg-paper sm:flex lg:w-[208px]"
+          className="chrome sticky top-0 hidden h-dvh w-[76px] shrink-0 flex-col justify-between border-r border-line bg-surface sm:flex lg:w-[208px]"
         >
           <div>
             <div className="flex items-center justify-center gap-2.5 px-4 pt-6 pb-5 lg:justify-start">

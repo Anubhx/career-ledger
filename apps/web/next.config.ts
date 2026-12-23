@@ -4,11 +4,12 @@ const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
-  // /welcome is the standalone hero in public/. This runs before the old page in
-  // app/(marketing)/welcome, so removing this rule brings that page back.
+  // The landing page is the standalone hero in public/, served at / and at /welcome.
+  // These run before app routes, so removing the /welcome rule brings back the old page
+  // in app/(marketing)/welcome.
   async rewrites() {
     return {
-      beforeFiles: [{ source: "/welcome", destination: "/landing/index.html" }],
+      beforeFiles: ["/", "/welcome"].map((source) => ({ source, destination: "/landing/index.html" })),
       afterFiles: [],
       fallback: [],
     };

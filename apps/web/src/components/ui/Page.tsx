@@ -9,7 +9,7 @@ export function Page({ children }: { children: ReactNode }) {
 /** Title, one sentence about what needs the person, and the screen's actions. */
 export function PageHeader({ title, summary, actions }: { title: string; summary: ReactNode; actions?: ReactNode }) {
   return (
-    <header className="pane flex flex-wrap items-end justify-between gap-4 px-4 py-4 sm:px-6">
+    <header className="flex flex-wrap items-end justify-between gap-4 px-2 pt-3 pb-1">
       <div className="min-w-0">
         <h1 className="font-display text-page font-semibold tracking-tight">{title}</h1>
         <p aria-live="polite" className="mt-0.5 text-ui text-slate">

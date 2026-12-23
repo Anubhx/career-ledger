@@ -515,7 +515,7 @@ export function ProfilesWorkspace() {
                   {orderedVerified.length === 0 ? (
                     <p className="py-4">
                       No verified facts yet.{" "}
-                      <Link href="/" className="font-medium text-ledger underline underline-offset-3">
+                      <Link href="/career" className="font-medium text-ledger underline underline-offset-3">
                         Verify facts in Career
                       </Link>{" "}
                       first.

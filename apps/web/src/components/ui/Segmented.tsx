@@ -19,7 +19,7 @@ export function Segmented<T extends string>({
   onChange: (value: T) => void;
 }) {
   return (
-    <fieldset className="inline-flex shrink-0 rounded-full border border-line-strong p-0.5">
+    <fieldset className="inline-flex shrink-0 rounded-control border border-line-strong p-0.5">
       <legend className="sr-only">{label}</legend>
       {options.map((option) => (
         <label key={option.value} className="relative cursor-pointer">
@@ -32,7 +32,7 @@ export function Segmented<T extends string>({
           />
           <span
             className={cn(
-              "flex min-h-10 items-center gap-1 rounded-full px-3 text-caption font-medium whitespace-nowrap text-slate transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ledger lg:min-h-7",
+              "flex min-h-10 items-center gap-1 rounded-[4px] px-3 text-caption font-medium whitespace-nowrap text-slate transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ledger lg:min-h-7",
               value === option.value && "bg-ledger text-ledger-ink"
             )}
           >

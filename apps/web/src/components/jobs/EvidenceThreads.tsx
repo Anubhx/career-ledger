@@ -115,7 +115,7 @@ function GapHelp({ count }: { count: number }) {
   return (
     <p className="text-ui text-slate">
       Your verified facts do not mention {count === 1 ? "this" : "these"}. If you have the experience,{" "}
-      <Link href="/" className="font-medium text-ledger underline underline-offset-3">
+      <Link href="/career" className="font-medium text-ledger underline underline-offset-3">
         add it to your career facts
       </Link>{" "}
       and score again.
