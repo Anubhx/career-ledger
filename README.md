@@ -2,6 +2,10 @@
 
 A local-first, evidence-grounded career operations workspace: one verified career library, honest role variants, deterministic claim-validated 1-page resumes, explainable job matching, and a human-approval gate on every external action.
 
+**[Try the live demo](https://careerledger-anubhav.vercel.app)**: no sign-in. It holds a made-up person, is shared by visitors and resets now and then, so do not type anything personal. Uploads, form automation, backup and AI rewriting are off.
+
+A short path through it: [Job Inbox](https://careerledger-anubhav.vercel.app/jobs) (open a job and see why it scored that way), [Resume Studio](https://careerledger-anubhav.vercel.app/resumes) (paste a posting, then click a line's source), [Application Desk](https://careerledger-anubhav.vercel.app/apps).
+
 ## Tour
 
 All clips use a made-up person, Maya Lin. Each one links to a 4K video.
@@ -101,7 +105,7 @@ See [docs/privacy.md](docs/privacy.md) for local-first storage and key-handling 
 
 ## 7. Measured Results (Seeded Demo & Test Runs)
 
-- **Automated checks**: 27 backend tests pass (including 1-page PDF checks, claim rejection, host and origin refusal, and Playwright mock-form and CAPTCHA tests), along with `ruff`, `mypy --strict`, `eslint`, `tsc --noEmit` and `next build`.
+- **Automated checks**: 34 backend tests pass (including 1-page PDF checks, claim rejection, host and origin refusal, and Playwright mock-form and CAPTCHA tests), along with `ruff`, `mypy --strict`, `eslint`, `tsc --noEmit` and `next build`.
 - **Seeded demo (`scripts/seed_demo.py`)**: Imports `docs/demo-profile.json` (fictional persona Maya Lin), scores a sample role, generates a verified **1-page** LaTeX PDF, and drafts an approval-gated application packet.
 
 ## Not done yet
