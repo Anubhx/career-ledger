@@ -39,16 +39,16 @@ text sampled, and an offline message instead of an empty screen.
 
 ## Security findings
 
-These are in the backend, which this redesign was told not to change.
-None is fixed.
+These are in the backend, which the redesign was told not to change.
+S1, S2, S3 and S5 were fixed on 2026-12-23; S4 is still open.
 
 | ID | Finding | Severity | Status | Where |
 |---|---|---|---|---|
-| S1 | AI-written bullets can contain invented claims | High | Confirmed | `claim_validator.py` |
-| S2 | Other websites can trigger actions that need no request body | Medium | Confirmed on the worker pause route | API routes, `POST` without a body |
-| S3 | The API accepts any `Host` header | Not rated | Precondition confirmed, attack not attempted | API middleware |
+| S1 | AI-written bullets can contain invented claims | High | Fixed | `claim_validator.py` |
+| S2 | Other websites can trigger actions that need no request body | Medium | Fixed | API routes, `POST` without a body |
+| S3 | The API accepts any `Host` header | Not rated | Fixed | API middleware |
 | S4 | Short skills are dropped from postings | Accuracy bug | Confirmed | `jd_parser.py` |
-| S5 | The Gemini key is sent in the URL | Note | By code reading | `ai_router.py` |
+| S5 | The Gemini key is sent in the URL | Note | Fixed | `ai_router.py` |
 
 **S1.** The validator checks numbers, dates, employers and roles. "Led a
 company-wide Kubernetes migration and managed a team of engineers at Google"

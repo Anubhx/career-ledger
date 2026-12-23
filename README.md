@@ -2,7 +2,57 @@
 
 A local-first, evidence-grounded career operations workspace: one verified career library, honest role variants, deterministic claim-validated 1-page resumes, explainable job matching, and a human-approval gate on every external action.
 
-![Career Ledger Demo](docs/media/career-ledger-demo.gif)
+## Tour
+
+All clips use a made-up person, Maya Lin. Each one links to a 4K video.
+
+### Landing page
+
+What the app is for, and the way in.
+
+[![Landing page](docs/media/demo/01-landing.gif)](docs/media/demo/01-landing-4k.mp4)
+
+### One library of verified facts
+
+Search it, then open a fact to see where it came from and its history.
+
+[![One library of verified facts](docs/media/demo/02-career-facts.gif)](docs/media/demo/02-career-facts-4k.mp4)
+
+### Check before saving
+
+An imported profile is mapped field by field. Nothing is saved until you say so.
+
+[![Check before saving](docs/media/demo/03-import-preview.gif)](docs/media/demo/03-import-preview-4k.mp4)
+
+### Role profiles
+
+Choose what each kind of role puts first or leaves out.
+
+[![Role profiles](docs/media/demo/04-role-profiles.gif)](docs/media/demo/04-role-profiles-4k.mp4)
+
+### Resume Studio
+
+Paste a posting, generate a resume, and trace a line back to its fact.
+
+[![Resume Studio](docs/media/demo/05-resume-studio.gif)](docs/media/demo/05-resume-studio-4k.mp4)
+
+### Explainable job matching
+
+Dealbreakers, a score, the facts that back it and how it adds up.
+
+[![Explainable job matching](docs/media/demo/06-job-matching.gif)](docs/media/demo/06-job-matching-4k.mp4)
+
+### Add a job
+
+Add a posting by link. The app does not fetch or submit anything.
+
+[![Add a job](docs/media/demo/07-add-job.gif)](docs/media/demo/07-add-job-4k.mp4)
+
+### You approve every answer
+
+Salary and work-permission answers are yours to write.
+
+[![You approve every answer](docs/media/demo/08-approval-desk.gif)](docs/media/demo/08-approval-desk-4k.mp4)
 
 ## 1. Problem
 
@@ -28,7 +78,7 @@ See [docs/architecture.md](docs/architecture.md) for the full system diagram and
 
 | Workspace | Route | What it does |
 |---|---|---|
-| **Career Library** | `/` | Immutable JSON import, dense mapping preview, conflict preservation, verification workflow, and audit-log rollback |
+| **Career Library** | `/career` | Immutable JSON import, dense mapping preview, conflict preservation, verification workflow, and audit-log rollback |
 | **Role Profiles** | `/profiles` | Starter & custom variants (`Product & UX`, `Software Engineering`, `AI & FDE`) with role-group combinators and code-enforced guard rails |
 | **Resume Studio** | `/resumes` | JD parser, top-3 project & skill selection, controlled Gemini/Ollama tailoring, deterministic claim validation, 1-page LaTeX PDF + DOCX export |
 | **Job Inbox** | `/jobs` | Manual URL & feed import, 3-tier deduplication, staleness refresh, lifecycle tracking, and 6-factor explainable match scoring with separate eligibility gates |
@@ -51,8 +101,16 @@ See [docs/privacy.md](docs/privacy.md) for local-first storage and key-handling 
 
 ## 7. Measured Results (Seeded Demo & Test Runs)
 
-- **Automated verification**: `./scripts/check.sh` passes `ruff`, `mypy --strict`, `eslint`, `tsc --noEmit`, `next build`, and **17/17 pytest tests** (including golden 1-page LaTeX PDF checks, loud `422` validation failure on invented metrics, Playwright Chromium mock-form & CAPTCHA fixture tests, and SQLite backup/restore verification — see [docs/test-report.md](docs/test-report.md)).
+- **Automated checks**: 27 backend tests pass (including 1-page PDF checks, claim rejection, host and origin refusal, and Playwright mock-form and CAPTCHA tests), along with `ruff`, `mypy --strict`, `eslint`, `tsc --noEmit` and `next build`.
 - **Seeded demo (`scripts/seed_demo.py`)**: Imports `docs/demo-profile.json` (fictional persona Maya Lin), scores a sample role, generates a verified **1-page** LaTeX PDF, and drafts an approval-gated application packet.
+
+## Not done yet
+
+- The background queue has no producer or consumer, and there is no scheduled backup or restore screen.
+- Very short skills such as "Go" or "PHP" can be missed when reading a posting.
+- The claim check rejects new words, but not real words rearranged into a different claim. Read AI-written lines before sending a resume.
+
+It is built to run on your own computer. It has no sign-in, so do not expose the API to a network. See [docs/audit-v3.md](docs/audit-v3.md).
 
 ## Running Locally
 
