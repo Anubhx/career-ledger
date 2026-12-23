@@ -4,11 +4,20 @@ import httpx
 
 from app.core.config import settings
 from app.models.career import CareerFact
-from app.schemas.resume import ParsedJobDescription, StructuredResumePlan
+from app.schemas.resume import ParsedJobDescription, ResumeClaimItem, StructuredResumePlan
 from app.services.ai_router import call_gemini_json
+from app.services.claim_validator import unsupported_terms
 
 MAX_PROJECTS = 3
 MAX_SKILLS = 18
+
+
+def _is_supported(text: str, item: ResumeClaimItem, facts_by_id: dict[int, CareerFact]) -> bool:
+    """A rewrite is used only if its facts back every word; otherwise the original stays."""
+    if not all(fid in facts_by_id for fid in item.source_fact_ids):
+        return False
+    source = " ".join(facts_by_id[fid].value for fid in item.source_fact_ids)
+    return not unsupported_terms(text, source)
 
 
 def _apply_selection_and_rewrites(
@@ -54,7 +63,7 @@ def _apply_selection_and_rewrites(
         isinstance(new_summary, str)
         and new_summary.strip()
         and updated.summary is not None
-        and all(fid in facts_by_id for fid in updated.summary.source_fact_ids)
+        and _is_supported(new_summary, updated.summary, facts_by_id)
     ):
         updated.summary.text = new_summary.strip()
 
@@ -69,12 +78,12 @@ def _apply_selection_and_rewrites(
         for exp_idx, exp in enumerate(updated.experience):
             for b_idx, bullet in enumerate(exp.bullets):
                 key = f"exp_{exp_idx}_{b_idx}"
-                if key in rewrites and all(fid in facts_by_id for fid in bullet.source_fact_ids):
+                if key in rewrites and _is_supported(rewrites[key], bullet, facts_by_id):
                     bullet.text = rewrites[key]
         for p_idx, proj in enumerate(updated.projects):
             for b_idx, bullet in enumerate(proj.bullets):
                 key = f"proj_{p_idx}_{b_idx}"
-                if key in rewrites and all(fid in facts_by_id for fid in bullet.source_fact_ids):
+                if key in rewrites and _is_supported(rewrites[key], bullet, facts_by_id):
                     bullet.text = rewrites[key]
 
     return updated

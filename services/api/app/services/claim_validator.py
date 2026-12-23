@@ -6,6 +6,34 @@ from app.schemas.resume import ClaimValidationReport, ResumeClaimItem, Structure
 _NUMERIC_OR_DATE_RE = re.compile(r"\b\d+(?:[.,:/-]\d+)*%?\b")
 
 
+_WORD_RE = re.compile(r"[a-z0-9][a-z0-9+#.]*")
+
+# Words a rewrite may add without claiming anything new: glue, and plain "I made it" verbs.
+_FREE_WORDS = (
+    "a an and are as at be by for from in into is it its of on or that the their this to "
+    "was were which while with within via using use used build built create developed"
+)
+
+
+def _stem(word: str) -> str:
+    """Enough that "APIs" matches "API" and "scheduling" matches "schedule"."""
+    word = word.rstrip(".")
+    for suffix in ("ing", "ed", "es", "s"):
+        if word.endswith(suffix) and len(word) - len(suffix) >= 3:
+            word = word[: -len(suffix)]
+            break
+    word = word.removesuffix("e")
+    if len(word) > 3 and word[-1] == word[-2]:
+        word = word[:-1]
+    return word
+
+
+def unsupported_terms(text: str, source: str) -> list[str]:
+    """Words in `text` that neither the source facts nor plain rewording account for."""
+    known = {_stem(w) for w in _WORD_RE.findall(f"{source} {_FREE_WORDS}".lower())}
+    return sorted({w.rstrip(".") for w in _WORD_RE.findall(text.lower()) if _stem(w) not in known})
+
+
 class ClaimValidationError(ValueError):
     """Raised when a generated resume contains unverified or invented claims."""
 
@@ -55,6 +83,11 @@ def _validate_claim_item(
         errors.append(
             f"{label}: contains numeric/date tokens {sorted(invented_nums)} "
             f"not present in source facts {item.source_fact_ids}."
+        )
+    unknown = unsupported_terms(item.text, combined_source)
+    if unknown:
+        errors.append(
+            f"{label}: contains words {unknown} not present in source facts {item.source_fact_ids}."
         )
 
 

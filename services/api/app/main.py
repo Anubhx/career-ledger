@@ -1,5 +1,9 @@
-from fastapi import FastAPI
+from collections.abc import Awaitable, Callable
+
+from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.trustedhost import TrustedHostMiddleware
+from fastapi.responses import JSONResponse
 
 from app.api.applications import router as applications_router
 from app.api.automation import router as automation_router
@@ -19,15 +23,36 @@ app = FastAPI(
     description="Local-first, evidence-grounded career operations API.",
 )
 
+WEB_ORIGINS = [
+    f"http://localhost:{settings.web_port}",
+    f"http://127.0.0.1:{settings.web_port}",
+]
+
+
+@app.middleware("http")
+async def refuse_foreign_writes(
+    request: Request, call_next: Callable[[Request], Awaitable[Response]]
+) -> Response:
+    """CORS only hides the reply: another site's POST would still run. Browsers always send
+    Origin on such a request, so refuse any that is not the app or this API itself."""
+    origin = request.headers.get("origin")
+    own = f"{request.url.scheme}://{request.headers.get('host')}"
+    if request.method not in {"GET", "HEAD", "OPTIONS"} and origin not in {None, own, *WEB_ORIGINS}:
+        return JSONResponse({"detail": "Origin not allowed."}, status_code=403)
+    return await call_next(request)
+
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        f"http://localhost:{settings.web_port}",
-        f"http://127.0.0.1:{settings.web_port}",
-    ],
+    allow_origins=WEB_ORIGINS,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
+)
+
+app.add_middleware(
+    TrustedHostMiddleware,
+    allowed_hosts=[h.strip() for h in settings.allowed_hosts.split(",") if h.strip()],
 )
 
 app.include_router(imports_router)

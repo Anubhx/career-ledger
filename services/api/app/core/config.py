@@ -25,6 +25,8 @@ class Settings(BaseSettings):
     api_host: str = "127.0.0.1"
     api_port: int = 8000
     web_port: int = 3000
+    # Host names the API answers to. Anything else is refused, which stops DNS rebinding.
+    allowed_hosts: str = "127.0.0.1,localhost"
     database_url: str = "sqlite:///./data/career_ledger.db"
     ollama_base_url: str = "http://127.0.0.1:11434"
     ollama_model: str = ""

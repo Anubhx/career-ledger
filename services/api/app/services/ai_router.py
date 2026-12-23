@@ -27,14 +27,12 @@ def call_gemini_json(
         if _KEY_COOLDOWN_UNTIL.get(idx, 0.0) > now:
             continue
 
-        url = (
-            f"https://generativelanguage.googleapis.com/v1beta/models/"
-            f"{model}:generateContent?key={key}"
-        )
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
         try:
             with httpx.Client(timeout=timeout_seconds) as client:
                 res = client.post(
                     url,
+                    headers={"x-goog-api-key": key},
                     json={
                         "contents": [{"parts": [{"text": prompt}]}],
                         "generationConfig": {
