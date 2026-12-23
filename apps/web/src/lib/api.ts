@@ -1,3 +1,5 @@
+import { API_BASE } from "@/lib/apiBase";
+
 export type VerifiedStatus =
   | "imported"
   | "needs_review"
@@ -284,9 +286,6 @@ export interface ApplicationRecord {
   created_at: string;
   updated_at: string;
 }
-
-const API_BASE =
-  process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000";
 
 async function handleJson<T>(res: Response): Promise<T> {
   if (!res.ok) {

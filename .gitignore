@@ -31,3 +31,8 @@ next-env.d.ts
 # OS
 .DS_Store
 Thumbs.db
+
+# The public demo ships a database of made-up data
+!services/api/demo/seed.db
+.vercel
+.vercel

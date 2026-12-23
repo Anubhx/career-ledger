@@ -1,8 +1,11 @@
+import os
 from pathlib import Path
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-REPO_ROOT = Path(__file__).resolve().parents[4]
+_parents = Path(__file__).resolve().parents
+# DATA_ROOT moves every data path, for hosts where the code folder is read-only.
+REPO_ROOT = Path(os.environ.get("DATA_ROOT") or _parents[min(4, len(_parents) - 1)])
 
 
 def _resolve_database_url(raw_url: str) -> str:
@@ -25,6 +28,9 @@ class Settings(BaseSettings):
     api_host: str = "127.0.0.1"
     api_port: int = 8000
     web_port: int = 3000
+    demo_mode: bool = False
+    # Extra web addresses allowed to call the API, comma separated.
+    web_origins: str = ""
     # Host names the API answers to. Anything else is refused, which stops DNS rebinding.
     allowed_hosts: str = "127.0.0.1,localhost"
     database_url: str = "sqlite:///./data/career_ledger.db"

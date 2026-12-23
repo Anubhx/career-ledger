@@ -1,14 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { API_BASE } from "@/lib/apiBase";
 
 type HealthState =
   | { kind: "checking" }
   | { kind: "ok"; database: string; version: string }
   | { kind: "error"; message: string };
-
-const API_BASE =
-  process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000";
 
 export function HealthBadge() {
   const [state, setState] = useState<HealthState>({ kind: "checking" });

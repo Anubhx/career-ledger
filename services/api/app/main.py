@@ -14,8 +14,12 @@ from app.api.matches import router as matches_router
 from app.api.ops import router as ops_router
 from app.api.profiles import router as profiles_router
 from app.api.resumes import router as resumes_router
-from app.core.config import settings
+from app.core.config import REPO_ROOT, settings
 from app.core.db import check_db_connection
+from app.demo import BLOCKED_PREFIXES, seed_demo_data
+
+if settings.demo_mode:
+    seed_demo_data(REPO_ROOT)
 
 app = FastAPI(
     title="Career Ledger API",
@@ -26,7 +30,17 @@ app = FastAPI(
 WEB_ORIGINS = [
     f"http://localhost:{settings.web_port}",
     f"http://127.0.0.1:{settings.web_port}",
+    *[o.strip() for o in settings.web_origins.split(",") if o.strip()],
 ]
+
+
+@app.middleware("http")
+async def limit_demo(
+    request: Request, call_next: Callable[[Request], Awaitable[Response]]
+) -> Response:
+    if settings.demo_mode and request.url.path.startswith(BLOCKED_PREFIXES):
+        return JSONResponse({"detail": "This is switched off in the demo."}, status_code=403)
+    return await call_next(request)
 
 
 @app.middleware("http")

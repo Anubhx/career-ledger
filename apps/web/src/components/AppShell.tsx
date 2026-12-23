@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 import { FluidBackdrop } from "@/components/FluidBackdrop";
 import { HealthBadge } from "@/components/HealthBadge";
 import { OpsStatusBar } from "@/components/OpsStatusBar";
+import { IS_DEMO } from "@/lib/apiBase";
 
 export type NavKey = "career" | "profiles" | "studio" | "jobs" | "apps";
 
@@ -48,6 +49,14 @@ export function AppShell({
       >
         Skip to content
       </a>
+
+      {IS_DEMO && (
+        <p className="chrome border-b border-line bg-ledger-soft px-4 py-2 text-center text-ui text-ink">
+          Demo with a made-up person, Maya Lin. Visitors share it and it resets now and then, so do not type
+          anything personal.{" "}
+          <a className="font-medium underline" href="https://github.com/Anubhx/career-ledger">Source on GitHub</a>
+        </p>
+      )}
 
       <header className="chrome flex items-center justify-between border-b border-line bg-surface px-4 py-2.5 sm:hidden">
         <span className="flex items-center gap-2 font-display text-body font-semibold tracking-tight">

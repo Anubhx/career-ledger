@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { API_BASE } from "@/lib/apiBase";
 
 interface OpsHealth {
   worker_status: string;
@@ -13,9 +14,6 @@ interface OpsHealth {
   disk_free_mb: number;
   model_service_ok: boolean;
 }
-
-const API_BASE =
-  process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000";
 
 /** The worker reports every 30 seconds, so after a few minutes of silence it is not running. */
 const SILENT_AFTER_MS = 3 * 60_000;
