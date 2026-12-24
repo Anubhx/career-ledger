@@ -6,6 +6,12 @@ A local-first, evidence-grounded career operations workspace: one verified caree
 
 A short path through it: [Job Inbox](https://careerledger-anubhav.vercel.app/jobs) (open a job and see why it scored that way), [Resume Studio](https://careerledger-anubhav.vercel.app/resumes) (paste a posting, then click a line's source), [Application Desk](https://careerledger-anubhav.vercel.app/apps).
 
+## Launch video
+
+[![Career Ledger launch video. Opens the portfolio page with the player.](docs/brag.jpg)](https://anubhx.runs-on.dev/#/works/career-ledger)
+
+Watch it on [my portfolio](https://anubhx.runs-on.dev/#/works/career-ledger) or download [docs/brag.mp4](docs/brag.mp4). About 20 seconds, with sound.
+
 ## Tour
 
 All clips use a made-up person, Maya Lin. Each one links to a 4K video.
